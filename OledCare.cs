@@ -394,10 +394,29 @@ namespace MHelper
 
         // ---------------------------------------------------------------- Hardware Report
 
-        /// <summary>Panel IDs of the connected displays, e.g. "SDC4191". Read-only.</summary>
-        public static List<string> DescribePanels()
+        // ---------------------------------------------------------------- which screens are OLED
+
+        /// <summary>Shows the OLED CARE card on any laptop (for a panel neither check knows). Not in the UI.</summary>
+        public const string KeyShowAlways = "Oled.ShowCardAlways";
+
+        // MSI's own list of notebook OLED panels: OLEDCareData.dat from MSI Center S (updated 2026/07/16).
+        private static readonly HashSet<string> MsiOledPanels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            var ids = new List<string>();
+            "SDC4179", "SDC4166", "SDC4191", "SDC419B", "SDC41A8", "SDC41AB", "SDC41B8", "SDC41B6", "SDC4236",
+            "SDC41B7", "SDC4238", "SDC420B", "SDC422C", "SDC422A", "SDC420F", "SDC4222", "SDC424F", "CSW148A",
+        };
+
+        /// <summary>One connected display: its panel ID ("SDC4191") and why it counts as OLED (null = not OLED).</summary>
+        public sealed class Panel
+        {
+            public string Id;
+            public string OledBy;
+        }
+
+        /// <summary>The connected displays and whether each is OLED. Read-only (WMI + registry), takes ~0.1 s.</summary>
+        public static List<Panel> DescribePanels()
+        {
+            var list = new List<Panel>();
             try
             {
                 using (var s = new ManagementObjectSearcher("root\\wmi", "SELECT InstanceName FROM WmiMonitorID WHERE Active = TRUE"))
@@ -405,19 +424,72 @@ namespace MHelper
                     foreach (ManagementBaseObject o in col)
                     {
                         // DISPLAY\SDC4191\4&12345&0&UID8388688_0 -> SDC4191 (the rest is a device instance id: not printed)
-                        string[] parts = Convert.ToString(o["InstanceName"], CultureInfo.InvariantCulture).Split('\\');
-                        if (parts.Length >= 2 && !ids.Contains(parts[1].ToUpperInvariant())) ids.Add(parts[1].ToUpperInvariant());
+                        string inst = Convert.ToString(o["InstanceName"], CultureInfo.InvariantCulture);
                         o.Dispose();
+                        string[] parts = inst.Split('\\');
+                        if (parts.Length < 2) continue;
+                        string id = parts[1].ToUpperInvariant();
+                        if (list.Exists(p => p.Id == id)) continue;
+                        string by = null;
+                        if (MsiOledPanels.Contains(id)) by = "MSI list";
+                        else if (EdidSaysOled(ReadEdid(inst))) by = "EDID";
+                        list.Add(new Panel { Id = id, OledBy = by });
                     }
             }
             catch { }
-            return ids;
+            return list;
+        }
+
+        /// <summary>True when a connected display is OLED, or the hidden "show always" setting is on.</summary>
+        public static bool ShowCard(AppSettings settings)
+        {
+            if (settings != null && settings.GetExtraBool(KeyShowAlways, false)) return true;
+            return DescribePanels().Exists(p => p.OledBy != null);
+        }
+
+        private static byte[] ReadEdid(string instanceName)
+        {
+            // WMI adds "_0" to the device instance id; the registry key is without it.
+            string key = instanceName;
+            int u = key.LastIndexOf('_');
+            if (u > key.LastIndexOf('\\')) key = key.Substring(0, u);
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + key + @"\Device Parameters"))
+                    return k == null ? null : k.GetValue("EDID") as byte[];
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// A DisplayID 2.x extension with a Display Parameters block (tag 0x21) whose device technology
+        /// (byte 27 of the block's data, bits 6-4) is 2: what edid-decode prints as "Organic LED".
+        /// Seen on Samsung ATNA60HU01 and ATNA40HQ08 laptop OLEDs.
+        /// </summary>
+        internal static bool EdidSaysOled(byte[] e)
+        {
+            if (e == null || e.Length < 256) return false;
+            for (int b = 128; b + 128 <= e.Length; b += 128)
+            {
+                if (e[b] != 0x70 || (e[b + 1] & 0xF0) != 0x20) continue;   // DisplayID 2.x only
+                int end = Math.Min(b + 5 + e[b + 2], b + 127);
+                for (int i = b + 5; i + 3 <= end; )
+                {
+                    int tag = e[i], len = e[i + 2];
+                    if (tag == 0 && len == 0) break;
+                    if (tag == 0x21 && len >= 28 && i + 3 + 27 < e.Length && ((e[i + 3 + 27] >> 4) & 7) == 2) return true;
+                    i += 3 + len;
+                }
+            }
+            return false;
         }
 
         public void WriteReport(TextWriter w, AppSettings settings)
         {
-            List<string> panels = DescribePanels();
-            w.WriteLine("  Display(s)    : {0}", panels.Count == 0 ? "not read" : string.Join(", ", panels.ToArray()));
+            List<Panel> panels = DescribePanels();
+            var shown = new List<string>();
+            foreach (Panel p in panels) shown.Add(p.Id + (p.OledBy != null ? " (OLED: " + p.OledBy + ")" : " (not known as OLED)"));
+            w.WriteLine("  Display(s)    : {0}", panels.Count == 0 ? "not read" : string.Join(", ", shown.ToArray()));
             AppSettings s = settings ?? _settings;
             if (s == null) { w.WriteLine("  Pixel shift   : not running in this process (save the report from the tray icon of the running M-Helper)"); return; }
             w.WriteLine("  Pixel shift   : {0} ({3}), after {1} min idle, one step every {2} s",

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -222,6 +222,8 @@ namespace MHelper
             }
 
             // --- CARD 3: OLED CARE (plain Windows calls, so it needs no MSI firmware) ---
+            // Only for an OLED screen (MSI's panel list or the EDID), or when pixel shift is already on.
+            if (_settings.GetExtraBool(OledCare.KeyEnabled, false) || OledCare.ShowCard(_settings))
             {
                 var cardOled = CreateCard(pad, y, w, S(196), L.T("OLED CARE"));
                 int idleMin = Math.Max(1, Math.Min(60, _settings.GetExtraInt(OledCare.KeyIdleMinutes, OledCare.DefaultIdleMinutes)));
