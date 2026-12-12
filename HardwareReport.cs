@@ -25,6 +25,7 @@ namespace MHelper
             EcSnapshot s = acpi.ReadSnapshot();
             string gpuErr;
             FirmwareGpuInfo gpu = FirmwareGpuSwitch.Read(out gpuErr);
+            FirmwareGpuSwitch.ReadEcModeFallback(gpu, acpi);
             int msiInstalled;
             int msiRunning = SystemTuning.CountRunningMsiServices(out msiInstalled);
             string pawnVer = RyzenSmuController.GetInstalledPawnIoVersion();
@@ -65,6 +66,8 @@ namespace MHelper
             {
                 w.WriteLine("  GPU MUX Mode  : Active={0}, Requested={1} (MsiDCVarData[5]=0x{2:X2}, Supported={3}, FastStartup={4})",
                     gpu.Current, gpu.Requested, gpu.RawByte5, gpu.SwitchSupported, FirmwareGpuSwitch.IsFastStartupEnabled() ? "ON" : "OFF");
+                if (gpu.EcMode.HasValue)
+                    w.WriteLine("  GPU MUX (EC)  : {0} (EC 0x2E bit 6; MsiDCVarData unused, display only)", gpu.EcMode.Value);
             }
             else
             {
@@ -125,6 +128,27 @@ namespace MHelper
             {
                 Section(w, () => WriteStatus(w, acpi, smu, intel, rgb, false));
             }
+            w.WriteLine();
+
+            // Whole variable, not just byte 5: on some models (Alpha 17 C7VG) byte 5 stays 0x00 in every mode.
+            w.WriteLine("[GPU MUX firmware variable MsiDCVarData] (read-only)");
+            Section(w, () =>
+            {
+                uint muxAttrs;
+                string muxErr;
+                byte[] mux = FirmwareGpuSwitch.ReadRaw(out muxAttrs, out muxErr);
+                if (mux == null)
+                {
+                    w.WriteLine("  Unavailable   : {0}", muxErr);
+                    return;
+                }
+                w.WriteLine("  Length        : {0} | Attributes: 0x{1:X}", mux.Length, muxAttrs);
+                int shown = Math.Min(mux.Length, 256);
+                for (int i = 0; i < shown; i += 16)
+                    w.WriteLine("  0x{0:X2}: {1}", i, BitConverter.ToString(mux, i, Math.Min(16, shown - i)).Replace('-', ' '));
+                if (shown < mux.Length)
+                    w.WriteLine("  ... {0} more bytes not shown", mux.Length - shown);
+            });
             w.WriteLine();
 
             if (intel != null && intel.IsCpuSupported)
