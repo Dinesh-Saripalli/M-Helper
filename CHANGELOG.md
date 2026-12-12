@@ -1,5 +1,10 @@
 # M-Helper changelog (handoff notes; newest on top)
 
+## 2026-12-13 (Release v1.0.24: OLED care pixel shift, GPU mode from the EC on older firmware)
+- `OledCare.cs` + Extra Settings `OLED CARE` card: pixel shift after `Oled.PixelShiftIdleMin` idle minutes (1 px every 3 s, windows go home on input), experimental whole-screen mode (`MagSetFullscreenTransform`, +-2 px), Test now (20 s, 10/20 px), fullscreen hold-off, report section `[OLED care: pixel shift]`.
+- Card only on OLED: panel ID in MSI's notebook list (MSI Center S `OLEDCareData.dat` 2026/07/16, 18 IDs) or EDID DisplayID 2.x Display Parameters (0x21) device technology = 2 ("Organic LED"); also shown if pixel shift is on, or hidden `Oled.ShowCardAlways=true`.
+- Tested: Prestige 16 AI+ (SDC422C) reports from test builds: real idle shift ran and windows went back, whole screen read back by Windows. Detection checked on two Samsung OLED EDIDs + the A18's mini-LED (not OLED). NOT tested: detection on an OLED laptop, several monitors (whole screen uses the primary only). 19 new strings English only (TRANSLATIONS_TODO).
+
 ## 2026-12-12 (Release v1.0.23: follower ignores short spikes, curve tab keeps the saved curve after Auto; tomek #1)
 - `FanFollowHotter`: a higher floor is written only after `RaiseAfterTicks` = 3 samples in a row (~4-6 s of heat); was one 2 s sample, so a 2 s spike ramped both fans as the temp fell and held them ~16 s. Each chip's own fan still follows its own curve in the EC at once. Lowering unchanged (8 samples + 6 C). Decision in `FloorChangeDue` (static, testable). Known limit: a hot sample at or above an already-raised floor still restarts the lowering countdown.
 - `FansPowerForm`: the curve editor fills from the saved curve whenever a drawn one is saved (`HasSavedCurve`, manual slider speeds excluded); was only with Enabled + follow-hotter. After Auto / Silent it showed Auto's table (A18 fallback on 15M3) as the user's curve, and Apply saved it over theirs. Hint when saved but off.

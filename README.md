@@ -1,7 +1,7 @@
 # M-Helper
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.0.23-E11D48)](https://github.com/Shadowjump/M-Helper/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.0.24-E11D48)](https://github.com/Shadowjump/M-Helper/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4)](https://github.com/Shadowjump/M-Helper)
 [![HVCI Compatible](https://img.shields.io/badge/HVCI%20%2F%20Core%20Isolation-Compatible-10B981)](SECURITY.md)
 
@@ -113,6 +113,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 - **Extra Settings Sub-Window**
   - **Hardware Switches:** Webcam Hardware Power (`EC 0x2E` bit 1) & Swap `Fn` ↔ `Windows` Key (`EC 0xE8` bit 4; your choice is re-applied at startup and after sleep).
   - **1-Click MSI Center Stopper:** Stops & disables MSI Center's 4 services (saving original `Start` types for clean restoration) and terminates companion background processes (`DCv2`, `NVChecker`, `OmApSvcBroker`, `MSI.CentralServer`, `MSI.TerminalServer`).
+  - **OLED Care: Pixel Shift** (shown only on OLED screens: MSI's own OLED panel list, or a panel whose EDID says OLED): after 1–60 minutes without input, every window moves 1 pixel every 3 s (left, up, right, down, back) and returns when you're back, like MSI Center S. Optional experimental mode moves the whole screen, taskbar too (±2 px via the Windows magnifier). Holds off while a fullscreen app runs; **Test now** shows it for 20 s at 10–20 px.
   - **Works Even After Uninstalling MSI Center:** Self-registers its own `MHelper_MsiAcpi` WMI MOF schema directly against Windows' built-in `wmiacpi.sys`.
 
 ---

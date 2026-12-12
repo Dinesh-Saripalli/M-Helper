@@ -6,6 +6,30 @@ English in every language (missing keys fall back to English). The key is the En
 To finish one: add `"<English>": "<translation>"` to each of the 13 files in `lang/`, then run
 `tools/validate.py` (in `D:\AI Cloud Drive\Claude\Random\m-helper-i18n\tools`) and delete the row here.
 
+## Open (added in v1.0.24, OLED care)
+
+| Key (English) | Where | Context |
+|---|---|---|
+| `OLED CARE` | `ExtraForm.cs`, card title | Extra Settings card title, capitals like the other card titles. "OLED" stays as is. |
+| `Pixel shift after` | `ExtraForm.cs`, OLED card | Checkbox text, followed by a minutes drop-down and "minutes idle": the three read as one sentence ("Pixel shift after [3] minutes idle"). |
+| `minutes idle` | `ExtraForm.cs`, OLED card | Label after the minutes drop-down (see "Pixel shift after"). |
+| `While you are away, every window moves by 1 pixel every few seconds and goes back when you return.` | `ExtraForm.cs`, OLED card | Small grey note under the checkbox. Two lines at most. |
+| `Move the whole screen, taskbar too (experimental)` | `ExtraForm.cs`, OLED card | Checkbox. One line. |
+| `Uses the Windows magnifier at about 0.2 % zoom, so the picture can look slightly softer while it is shifted.` | `ExtraForm.cs`, OLED card | Small grey note under the whole-screen checkbox. Two lines at most. |
+| `Test now (20 seconds)` | `ExtraForm.cs`, OLED card | Button. |
+| `Pixel shift ON.` | `ExtraForm.cs` | Status line after the checkbox is ticked. |
+| `Pixel shift OFF.` | `ExtraForm.cs` | Status line after the checkbox is cleared. |
+| `Pixel shift starts after {0} minutes idle.` | `ExtraForm.cs` | Status line after the minutes change. {0} = number. |
+| `Pixel shift moves the whole screen.` | `ExtraForm.cs` | Status line after the whole-screen checkbox is ticked. |
+| `Pixel shift moves the windows.` | `ExtraForm.cs` | Status line after the whole-screen checkbox is cleared. |
+| `Could not save the setting.` | `ExtraForm.cs` | Status line when the settings file could not be written. |
+| `Testing: watch the windows move for 20 seconds...` | `ExtraForm.cs` | Status line while the test runs. |
+| `Testing: watch the whole screen move for 20 seconds...` | `ExtraForm.cs` | Status line while the test runs (whole-screen mode). |
+| `Test done: {0} windows moved and all are back in place.` | `OledCare.cs` | Status line after the test. {0} = number. |
+| `Test done: {0} windows moved, {1} did not go back.` | `OledCare.cs` | Status line after the test. {0}, {1} = numbers. |
+| `Test done. Did the whole screen move, taskbar too?` | `OledCare.cs` | Status line after the whole-screen test: a question to the user. |
+| `Test done: Windows refused to move the screen.` | `OledCare.cs` | Status line when Windows did not accept the whole-screen shift. |
+
 ## Open (added in v1.0.23)
 
 | Key (English) | Where | Context |
