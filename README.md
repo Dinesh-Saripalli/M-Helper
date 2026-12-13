@@ -1,7 +1,7 @@
 # M-Helper
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.0.24-E11D48)](https://github.com/Shadowjump/M-Helper/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.0.25-E11D48)](https://github.com/Shadowjump/M-Helper/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4)](https://github.com/Shadowjump/M-Helper)
 [![HVCI Compatible](https://img.shields.io/badge/HVCI%20%2F%20Core%20Isolation-Compatible-10B981)](SECURITY.md)
 
@@ -126,6 +126,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 | **MSI Crosshair A16 HX D8WGKG** | `MS-15PL` / `15PLIMS1.106` | Ryzen 9 8940HX + RTX 5070 | `v2.8` | ✅ (EC dump verified) | ✅ `MobileHxAm5` | ✅ `1462:1603` | Community verified ([#2](https://github.com/Shadowjump/M-Helper/issues/2)) |
 | **MSI Vector 16 HX AI A2XWHG** | `15M3EMS1.113` | Intel Core Ultra 9 275HX | `v2.8` | ✅ | ✅ Intel PL1/PL2 & Temp | ✅ `1462:1603` | Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1)) |
 | **MSI Crosshair 17 HX AI D2XWGKG** | `MS-17T4` / `17T4EMS1.107` | Intel Core Ultra 9 275HX + RTX 5070 | `v2.8` | ✅ | ✅ Intel PL1/PL2 | ✅ `1462:1603` | Community verified ([#3](https://github.com/Shadowjump/M-Helper/issues/3)) |
+| **MSI Alpha 15 B5EEK** | `MS-158L` / `158LEMS1.103` | Ryzen 7 5800H + RX 6600M | `v1` data blocks | 🧪 modes, fans, curves (no charge limit / Cooler Boost / Fn-Win) | ❌ | – | New in v1.0.25, community testing |
 
 > [!NOTE]
 > Built-in safety gates automatically lock EC writes, Ryzen SMU writes, and USB HID RGB controls if your hardware signatures don't match, so feel free to test M-Helper on other MSI WMI v2 laptops, open an issue, or submit a Pull Request!
@@ -137,7 +138,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 > The report is read-only (it changes nothing) and contains no serial numbers, computer name or user name.
 
 - **Other MSI Models & CPUs (Expected / Unverified):**
-  - **EC Controls:** Designed for modern MSI laptops exposing MSI ACPI-WMI `v2.x` (`{ABBC0F6E-8EA1-11d1-00A0-C90629100000}`) with standard Gen-2 EC layout (`msi-ec` `CONF_G2_*`). On unrecognized WMI versions or unexpected register values, M-Helper **automatically locks EC writes** (`Write Safety: LOCKED`) to protect hardware. M-Helper also looks up the EC firmware in msi-ec's tables (182 firmwares): one that msi-ec lists with an older register map keeps writes locked, and the hardware report names the layout (`EC Layout`).
+  - **EC Controls:** Designed for modern MSI laptops exposing MSI ACPI-WMI `v2.x` (`{ABBC0F6E-8EA1-11d1-00A0-C90629100000}`) with standard Gen-2 EC layout (`msi-ec` `CONF_G2_*`). On unrecognized WMI versions or unexpected register values, M-Helper **automatically locks EC writes** (`Write Safety: LOCKED`) to protect hardware. M-Helper also looks up the EC firmware in msi-ec's tables (182 firmwares): one that msi-ec lists with an older register map keeps writes locked, and the hardware report names the layout (`EC Layout`). **Older MSI BIOS without MSI ACPI-WMI v2** (no `MSI_ACPI`) is supported only where its WMI data blocks have been decoded from that laptop's DSDT: so far the **Alpha 15 B5EE / B5EEK** (`158LEMS1`), where M-Helper reaches performance modes, fan mode and fan curves through MSI's own WMI data blocks (`MSI_System` / `MSI_CPU` / `MSI_VGA`, registered by M-Helper as `MHelper_MsiV1*`). Charge limit, Cooler Boost and the Fn/Win swap are not in those blocks there, so they are hidden or greyed out. The report shows the path in its `EC Channel` line.
   - **Keyboard RGB (`KeyboardRgb.cs`):** Built against the MSI Mystic Light 64-byte USB HID protocol (`0DB0:1605`, `MS-1565`, `MS-1603`, `MS-1801`). Desktop board PIDs (`0x7B00–0x7FFF`) are explicitly excluded.
   - **CPU Tuning (AMD Ryzen SMU & Intel MSR via PawnIO):**
     - **AMD Ryzen:** Supports **AMD Socket AM5** mobile HX & desktop processors (`Family 26 Model 64–79` Fire Range / Granite Ridge such as `Ryzen 9 9955HX`, and `Family 25 Model 96–111` Dragon Range / Raphael such as `Ryzen 9 7945HX`) for Curve Optimizer, TDP, and Temp limits.

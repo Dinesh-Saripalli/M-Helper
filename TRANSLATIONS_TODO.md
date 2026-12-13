@@ -6,6 +6,12 @@ English in every language (missing keys fall back to English). The key is the En
 To finish one: add `"<English>": "<translation>"` to each of the 13 files in `lang/`, then run
 `tools/validate.py` (in `D:\AI Cloud Drive\Claude\Random\m-helper-i18n\tools`) and delete the row here.
 
+## Open (added in v1.0.25, Alpha 15 support)
+
+| Key (English) | Where | Context |
+|---|---|---|
+| `EC sanity check failed (mode 0x{0:X2}, fan mode 0x{1:X2}); writes locked to protect hardware.` | `MsiAcpi.cs`, `WriteDisabledReason` | Status line on older MSI laptops (WMI data blocks) when the performance mode or fan mode byte reads an unexpected value. `{0}` / `{1}` are hex bytes, keep `0x{0:X2}` as is. |
+
 ## Open (added in v1.0.24, OLED care)
 
 | Key (English) | Where | Context |

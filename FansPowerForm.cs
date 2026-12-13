@@ -98,6 +98,8 @@ namespace MHelper
         private int _fanInnerX, _fanInnerW;
         private FanMode _liveFanMode = FanMode.Unknown;
         private bool _liveCoolerBoost;
+        // Highest fan speed this EC takes (150 % on MSI_ACPI laptops, 100 % on the older WMI data-block channel).
+        private int FanMax { get { return _acpi != null ? _acpi.FanSpeedCapPct : MsiAcpi.MaxFanSpeedPct; } }
         private int _rpmReadInFlight;
         private int _fanApplyGen;        // bumped by every fan write: a fan reading started before it is dropped
         private bool _fanKeyInput;       // wheel / arrow keys on a fan slider: treat the change like a drag
@@ -644,7 +646,7 @@ namespace MHelper
                 int innerX = cpad - 1;
                 int innerW = w - cpad * 2;
                 int initMan = fanTableOk
-                    ? Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, (int)Math.Round(Math.Max(tables.CpuSpeeds[0], tables.GpuSpeeds[0]) / 5.0) * 5))
+                    ? Math.Max(0, Math.Min(FanMax, (int)Math.Round(Math.Max(tables.CpuSpeeds[0], tables.GpuSpeeds[0]) / 5.0) * 5))
                     : 50;
 
                 var lblFanMan = new Label
@@ -666,7 +668,7 @@ namespace MHelper
                     Size = new Size(S(160), S(18)),
                     UseMnemonic = false
                 };
-                _sldFanManual = new ModernSlider(0, MsiAcpi.MaxFanSpeedPct, initMan, 5, AccentBlue)
+                _sldFanManual = new ModernSlider(0, FanMax, initMan, 5, AccentBlue)
                 {
                     BackColor = BgCard,
                     Enabled = canEditFans,
@@ -694,7 +696,7 @@ namespace MHelper
                     AutoSize = true,
                     UseMnemonic = false
                 };
-                int midX = innerX + (int)Math.Round(innerW * (100.0 / MsiAcpi.MaxFanSpeedPct)) - S(44);
+                int midX = innerX + (int)Math.Round(innerW * (100.0 / FanMax)) - S(44);
                 var lblTick100 = new Label
                 {
                     Text = L.T("100% (Normal)"),
@@ -827,8 +829,8 @@ namespace MHelper
                             {
                                 for (int i = 0; i < 7; i++)
                                 {
-                                    _cpuNum[i].Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, restoredTables.CpuSpeeds[i]));
-                                    _gpuNum[i].Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, restoredTables.GpuSpeeds[i]));
+                                    _cpuNum[i].Value = Math.Max(0, Math.Min(FanMax, restoredTables.CpuSpeeds[i]));
+                                    _gpuNum[i].Value = Math.Max(0, Math.Min(FanMax, restoredTables.GpuSpeeds[i]));
                                 }
                                 ApplyCurveLock();
                             }
@@ -1466,7 +1468,7 @@ namespace MHelper
                 }
                 else if (_liveCoolerBoost)
                 {
-                    _sldFanManual.SetValueSilently(MsiAcpi.MaxFanSpeedPct);
+                    _sldFanManual.SetValueSilently(FanMax);
                     _sldFanManual.SetAccentColor(AccentRed);
                     _lblFanManualVal.ForeColor = AccentRed;
                     _lblFanManualVal.Text = L.T("Cooler Boost (Max)");
@@ -1474,7 +1476,7 @@ namespace MHelper
                 else if (_liveFanMode == FanMode.Auto)
                 {
                     int shown = _liveDutyPct >= 0
-                        ? Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, _liveDutyPct))
+                        ? Math.Max(0, Math.Min(FanMax, _liveDutyPct))
                         : _sldFanManual.Value;
                     _sldFanManual.SetValueSilently(shown);
                     _sldFanManual.SetAccentColor(AccentGreen);
@@ -1484,7 +1486,7 @@ namespace MHelper
                 else if (_liveFanMode == FanMode.Silent)
                 {
                     int shown = _liveDutyPct >= 0
-                        ? Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, _liveDutyPct))
+                        ? Math.Max(0, Math.Min(FanMax, _liveDutyPct))
                         : _sldFanManual.Value;
                     _sldFanManual.SetValueSilently(shown);
                     _sldFanManual.SetAccentColor(AccentGreen);
@@ -1654,8 +1656,8 @@ namespace MHelper
 
                 for (int i = 0; i < 7; i++)
                 {
-                    _cpuNum[i].Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, shownCpu[i]));
-                    _gpuNum[i].Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, shownGpu[i]));
+                    _cpuNum[i].Value = Math.Max(0, Math.Min(FanMax, shownCpu[i]));
+                    _gpuNum[i].Value = Math.Max(0, Math.Min(FanMax, shownGpu[i]));
                 }
                 ApplyCurveLock();
                 _settings.UpdateCustomFanSettings(true, res.AppliedCpuSpeeds, res.AppliedGpuSpeeds);
@@ -1724,8 +1726,8 @@ namespace MHelper
 
                 for (int i = 0; i < 7; i++)
                 {
-                    _cpuNum[i].Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, shownCpu[i]));
-                    _gpuNum[i].Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, shownGpu[i]));
+                    _cpuNum[i].Value = Math.Max(0, Math.Min(FanMax, shownCpu[i]));
+                    _gpuNum[i].Value = Math.Max(0, Math.Min(FanMax, shownGpu[i]));
                 }
                 ApplyCurveLock();
                 _settings.UpdateCustomFanSettings(true, res.AppliedCpuSpeeds, res.AppliedGpuSpeeds);
@@ -1760,17 +1762,17 @@ namespace MHelper
         private void BuildSeparateFanControls(FanTables tables, bool canEdit)
         {
             int x = _fanInnerX, iw = _fanInnerW, pw = _pnlFanManual.Width;
-            int c0 = tables != null ? Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, tables.CpuSpeeds[0])) : 50;
-            int g0 = tables != null ? Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, tables.GpuSpeeds[0])) : 50;
+            int c0 = tables != null ? Math.Max(0, Math.Min(FanMax, tables.CpuSpeeds[0])) : 50;
+            int g0 = tables != null ? Math.Max(0, Math.Min(FanMax, tables.GpuSpeeds[0])) : 50;
             bool locked = _settings.GetExtraBool(FanLink.KeyLock, true);
             if (locked) g0 = c0 = Math.Max(c0, g0);
 
             var lblCpu = new Label { Text = L.T("CPU fan"), ForeColor = AccentBlue, Font = UiFonts.Semibold85, Location = new Point(x, S(4)), AutoSize = true, UseMnemonic = false };
             _lblFanCpuVal = new Label { ForeColor = AccentBlue, Font = UiFonts.Semibold85, TextAlign = ContentAlignment.TopRight, Location = new Point(pw - x - S(260), S(4)), Size = new Size(S(260), S(18)), UseMnemonic = false };
-            _sldFanCpu = new ModernSlider(0, MsiAcpi.MaxFanSpeedPct, c0, 5, AccentBlue) { BackColor = BgCard, Enabled = canEdit, Location = new Point(x - S(4), S(22)), Size = new Size(iw + S(8), S(26)) };
+            _sldFanCpu = new ModernSlider(0, FanMax, c0, 5, AccentBlue) { BackColor = BgCard, Enabled = canEdit, Location = new Point(x - S(4), S(22)), Size = new Size(iw + S(8), S(26)) };
             var lblGpu = new Label { Text = L.T("GPU fan"), ForeColor = AccentGreen, Font = UiFonts.Semibold85, Location = new Point(x, S(52)), AutoSize = true, UseMnemonic = false };
             _lblFanGpuVal = new Label { ForeColor = AccentGreen, Font = UiFonts.Semibold85, TextAlign = ContentAlignment.TopRight, Location = new Point(pw - x - S(260), S(52)), Size = new Size(S(260), S(18)), UseMnemonic = false };
-            _sldFanGpu = new ModernSlider(0, MsiAcpi.MaxFanSpeedPct, g0, 5, AccentGreen) { BackColor = BgCard, Enabled = canEdit, Location = new Point(x - S(4), S(70)), Size = new Size(iw + S(8), S(26)) };
+            _sldFanGpu = new ModernSlider(0, FanMax, g0, 5, AccentGreen) { BackColor = BgCard, Enabled = canEdit, Location = new Point(x - S(4), S(70)), Size = new Size(iw + S(8), S(26)) };
             _chkFanLock = new CheckBox { Text = L.T("Lock both fans to the same speed"), ForeColor = TextPrimary, Font = UiFonts.Regular80, Location = new Point(x, S(100)), AutoSize = true, Checked = locked, Enabled = canEdit, UseMnemonic = false };
 
             _sldFanCpu.ValueChanged += delegate { OnSepSliderMoved(_sldFanCpu, _sldFanGpu); };
@@ -1882,7 +1884,7 @@ namespace MHelper
             // Same order as the one-slider label: dragging, then Cooler Boost, then the fan mode.
             if (!dragging && _liveCoolerBoost)
             {
-                sld.SetValueSilently(MsiAcpi.MaxFanSpeedPct);
+                sld.SetValueSilently(FanMax);
                 sld.SetAccentColor(AccentRed);
                 lbl.ForeColor = AccentRed;
                 lbl.Text = L.T("Cooler Boost") + rpmText;
@@ -1899,7 +1901,7 @@ namespace MHelper
             {
                 bool silent = _liveFanMode == FanMode.Silent;
                 string m = silent ? L.T("Silent") : L.T("Auto");
-                if (duty > 0) { sld.SetValueSilently(Math.Min(MsiAcpi.MaxFanSpeedPct, duty)); m = silent ? L.F("Silent ({0}%)", duty) : L.F("Auto ({0}%)", duty); }
+                if (duty > 0) { sld.SetValueSilently(Math.Min(FanMax, duty)); m = silent ? L.F("Silent ({0}%)", duty) : L.F("Auto ({0}%)", duty); }
                 sld.SetAccentColor(baseColor);
                 lbl.ForeColor = baseColor;
                 lbl.Text = m + rpmText;
@@ -2060,8 +2062,8 @@ namespace MHelper
         {
             var n = new NumericUpDown
             {
-                Minimum = 0, Maximum = MsiAcpi.MaxFanSpeedPct, Increment = 5,
-                Value = Math.Max(0, Math.Min(MsiAcpi.MaxFanSpeedPct, val)),
+                Minimum = 0, Maximum = FanMax, Increment = 5,
+                Value = Math.Max(0, Math.Min(FanMax, val)),
                 Enabled = enabled,
                 Location = new Point(x, y), Size = new Size(w, S(24)),
                 BackColor = BgButton, ForeColor = TextPrimary,
