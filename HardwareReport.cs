@@ -163,6 +163,12 @@ namespace MHelper
             w.WriteLine("  Detected      : {0}", rgb.IsSupported
                 ? string.Format(CultureInfo.InvariantCulture, "VID_{0:X4} PID_{1:X4} ({2})", rgb.VendorId, rgb.ProductId, rgb.DeviceName)
                 : "None (no known MSI Mystic Light keyboard)");
+            if (rgb.IsSupported)
+            {
+                w.WriteLine("  Protocol      : {0}", rgb.IsSingleZoneProtocol ? "single-zone (MS-1562/1563/1564, one packet, no Wave)" : "zones + effects (MS-1605 family)");
+                if (rgb.IsSingleZoneProtocol)
+                    w.WriteLine("  Last packet   : {0}", KeyboardRgbController.LastSingleZonePacket ?? "none sent in this M-Helper process");
+            }
             w.WriteLine();
 
             w.WriteLine("[OLED care: pixel shift]");
