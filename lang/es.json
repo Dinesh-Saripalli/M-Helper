@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "MSI no tiene controladores para este modelo.",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "Haz clic en un controlador para abrir su descarga en el navegador. Las fechas son las de publicación de MSI.",
   "No link available.": "No hay enlace disponible.",
-  "Could not open the browser.": "No se pudo abrir el navegador."
+  "Could not open the browser.": "No se pudo abrir el navegador.",
+  "Generic fan curve in use. Your custom curve is kept.": "Curva genérica en uso. Tu curva se conserva.",
+  "Generic fan curve in use (this laptop's own is unknown).": "Curva genérica en uso (la de fábrica es desconocida)."
 }

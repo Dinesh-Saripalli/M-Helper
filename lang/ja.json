@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "MSI にはこのモデル用のドライバーが掲載されていません。",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "ドライバーをクリックすると、ブラウザーでダウンロードページを開きます。日付は MSI のリリース日です。",
   "No link available.": "リンクがありません。",
-  "Could not open the browser.": "ブラウザーを開けませんでした。"
+  "Could not open the browser.": "ブラウザーを開けませんでした。",
+  "Generic fan curve in use. Your custom curve is kept.": "汎用ファンカーブを使用中です。カスタムカーブは保存されています。",
+  "Generic fan curve in use (this laptop's own is unknown).": "汎用ファンカーブを使用中です（このノートPC本来のカーブは不明）。"
 }

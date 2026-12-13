@@ -2805,8 +2805,12 @@ namespace MHelper
                 string ignoreErr;
                 _settings.Save(out ignoreErr);
             }
-            if (ok && mode != FanMode.Advanced && !_acpi.StockFanTableKnown)
-                SetStatus(L.T("Fans are on automatic. Restart the laptop to get its own fan curve back."), true);
+            // Only Auto / Silent write a fan table (RestoreAutoFanMode); Basic leaves the tables alone.
+            if (ok && (mode == FanMode.Auto || mode == FanMode.Silent) && !_acpi.StockFanTableKnown)
+            {
+                int[] dc, dg;
+                SetStatus(FansPowerForm.GenericAutoCurveNote(_settings.TryGetDrawnFanCurve(out dc, out dg)), true);
+            }
             else
                 SetStatus(ok ? L.F("Fan mode set to {0}.", FanModeName(mode)) : L.T("Failed to set fan mode."), !ok);
             RefreshHardwareStateAsync(false);

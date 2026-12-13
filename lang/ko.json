@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "MSI 목록에 이 모델의 드라이버가 없습니다.",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "드라이버를 클릭하면 브라우저에서 다운로드 페이지가 열립니다. 날짜는 MSI 출시일입니다.",
   "No link available.": "링크가 없습니다.",
-  "Could not open the browser.": "브라우저를 열 수 없습니다."
+  "Could not open the browser.": "브라우저를 열 수 없습니다.",
+  "Generic fan curve in use. Your custom curve is kept.": "일반 팬 곡선 사용 중. 사용자 곡선은 저장되어 있습니다.",
+  "Generic fan curve in use (this laptop's own is unknown).": "일반 팬 곡선 사용 중(이 노트북 고유 곡선은 알 수 없음)."
 }

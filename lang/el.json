@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "Η MSI δεν έχει προγράμματα οδήγησης για αυτό το μοντέλο.",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "Κάνε κλικ σε ένα πρόγραμμα οδήγησης για να ανοίξει η λήψη του στο πρόγραμμα περιήγησης. Οι ημερομηνίες είναι οι ημερομηνίες κυκλοφορίας της MSI.",
   "No link available.": "Δεν υπάρχει διαθέσιμος σύνδεσμος.",
-  "Could not open the browser.": "Δεν ήταν δυνατό το άνοιγμα του προγράμματος περιήγησης."
+  "Could not open the browser.": "Δεν ήταν δυνατό το άνοιγμα του προγράμματος περιήγησης.",
+  "Generic fan curve in use. Your custom curve is kept.": "Γενική καμπύλη ανεμιστήρων σε χρήση. Η δική σας κρατήθηκε.",
+  "Generic fan curve in use (this laptop's own is unknown).": "Γενική καμπύλη ανεμιστήρων σε χρήση (εργοστασιακή άγνωστη)."
 }

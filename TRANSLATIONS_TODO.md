@@ -80,12 +80,6 @@ To finish one: add `"<English>": "<translation>"` to each of the 13 files in `la
 | `M-Helper's GPU offsets, clock limit and "Apply on startup" are paused here, so they can't wipe the lab's undervolt curve. Your saved values are kept.` | `GpuTuningForm.cs`, `LabBanner` | Body of that box. "Apply on startup" = the checkbox below it: use the same words as that checkbox's translation. |
 | `Locked while GPU Curve Lab controls the GPU (see above).` | `GpuTuningForm.cs` | Status line under the buttons while the box is shown. |
 
-## Open (added 2026-12-10, fan reset fix, v1.0.16)
-
-| Key (English) | Where | Context |
-|---|---|---|
-| `Fans are on automatic. Restart the laptop to get its own fan curve back.` | `FansPowerForm.cs` (Switch Back to Auto), `MainForm.cs` (`ApplyFanMode`) | Amber status line after switching the fans back to automatic, only when M-Helper does not know the laptop's original fan curve. |
-
 ## Open (added 2026-12-12, MUX mode from the EC)
 
 | Key (English) | Where | Context |

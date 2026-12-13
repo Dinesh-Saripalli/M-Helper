@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "MSI не публикует драйверы для этой модели.",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "Щёлкните драйвер, чтобы открыть страницу его загрузки в браузере. Даты — это даты выпуска от MSI.",
   "No link available.": "Ссылка недоступна.",
-  "Could not open the browser.": "Не удалось открыть браузер."
+  "Could not open the browser.": "Не удалось открыть браузер.",
+  "Generic fan curve in use. Your custom curve is kept.": "Используется общая кривая. Ваша кривая сохранена.",
+  "Generic fan curve in use (this laptop's own is unknown).": "Используется общая кривая (заводская неизвестна)."
 }

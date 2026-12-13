@@ -761,8 +761,9 @@ namespace MHelper
                 // Edit the saved curve whenever there is one, not the live tables: "follow the hotter chip" raises them above
                 // it, and Auto / Silent (here or in the main window) leave Auto's table there. Showing that table made it look
                 // like the user's curve had changed, and Apply then saved it over theirs (tomek #1).
-                CustomFanSettings savedFans = _settings.GetCustomFanSettings();
-                bool showSaved = HasSavedCurve(savedFans);
+                // A fixed speed no longer replaces the drawn curve either: it has its own slot (TryGetDrawnFanCurve).
+                int[] drawnCpu, drawnGpu;
+                bool showSaved = _settings.TryGetDrawnFanCurve(out drawnCpu, out drawnGpu);
 
                 int leftLabelW = S(64);
                 int colW = (w - leftLabelW - cpad) / 7;
@@ -775,8 +776,8 @@ namespace MHelper
                     int cx = leftLabelW - 1 + i * colW;
                     string cpuHeader = fanTableOk ? (i == 0 ? ("<" + tables.CpuTemps[0] + "°") : (tables.CpuTemps[i - 1] + "°")) : "--°";
                     string gpuHeader = fanTableOk ? (i == 0 ? ("<" + tables.GpuTemps[0] + "°") : (tables.GpuTemps[i - 1] + "°")) : "--°";
-                    int cpuSpeed = showSaved ? savedFans.CpuSpeeds[i] : (fanTableOk ? tables.CpuSpeeds[i] : MsiAcpi.MinSafeFanFloor[i]);
-                    int gpuSpeed = showSaved ? savedFans.GpuSpeeds[i] : (fanTableOk ? tables.GpuSpeeds[i] : MsiAcpi.MinSafeFanFloor[i]);
+                    int cpuSpeed = showSaved ? drawnCpu[i] : (fanTableOk ? tables.CpuSpeeds[i] : MsiAcpi.MinSafeFanFloor[i]);
+                    int gpuSpeed = showSaved ? drawnGpu[i] : (fanTableOk ? tables.GpuSpeeds[i] : MsiAcpi.MinSafeFanFloor[i]);
 
                     _pnlFanCurve.Controls.Add(new Label { Text = cpuHeader, ForeColor = TextMuted, Font = UiFonts.Regular80, Location = new Point(cx, S(4)), Size = new Size(colW - S(4), S(17)), TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false });
                     _cpuNum[i] = CreateFanInput(cx, S(22), colW - S(6), cpuSpeed, canEditFans);
@@ -825,7 +826,7 @@ namespace MHelper
 
                             // Keep the saved curve in the editor (Apply turns it back on); only without one show Auto's table.
                             FanTables restoredTables;
-                            if (!HasSavedCurve(_settings.GetCustomFanSettings()) && _acpi.TryReadFanTables(out restoredTables))
+                            if (!HasDrawnCurve() && _acpi.TryReadFanTables(out restoredTables))
                             {
                                 for (int i = 0; i < 7; i++)
                                 {
@@ -854,7 +855,7 @@ namespace MHelper
                             bool ownTable = _acpi.StockFanTableKnown;
                             _lblFanResult.Text = ownTable
                                 ? L.T("Automatic fan control restored — fans will slow down over a few seconds.")
-                                : L.T("Fans are on automatic. Restart the laptop to get its own fan curve back.");
+                                : GenericAutoCurveNote(HasDrawnCurve());
                             _lblFanResult.ForeColor = ownTable ? AccentGreen : AccentAmber;
                         }
                         else
@@ -1567,11 +1568,30 @@ namespace MHelper
             });
         }
 
-        /// <summary>A drawn curve is saved (not a manual slider speed, which the Manual tab shows).</summary>
-        private static bool HasSavedCurve(CustomFanSettings fs)
+        /// <summary>A drawn curve is saved (kept even while a fixed speed or Auto is in use).</summary>
+        private bool HasDrawnCurve()
         {
-            return fs.CpuSpeeds != null && fs.GpuSpeeds != null &&
+            int[] c, g;
+            return _settings.TryGetDrawnFanCurve(out c, out g);
+        }
+
+        /// <summary>The fans run the drawn curve now (not Auto, not a fixed speed).</summary>
+        private static bool DrawnCurveActive(CustomFanSettings fs)
+        {
+            return fs.Enabled && fs.CpuSpeeds != null && fs.GpuSpeeds != null &&
                    !(FanLink.IsManualSpeed(fs.CpuSpeeds) && FanLink.IsManualSpeed(fs.GpuSpeeds));
+        }
+
+        /// <summary>
+        /// Auto on a laptop whose own Auto table M-Helper never read: the EC runs a generic table. Used to say "restart to
+        /// get its own curve back", which users read as "your curve applies after a restart", and a restart may not
+        /// bring the table back on every EC (tomek #1).
+        /// </summary>
+        internal static string GenericAutoCurveNote(bool drawnCurveKept)
+        {
+            return drawnCurveKept
+                ? L.T("Generic fan curve in use. Your custom curve is kept.")
+                : L.T("Generic fan curve in use (this laptop's own is unknown).");
         }
 
         internal void SetFanTab(bool manualMode)
@@ -1615,7 +1635,7 @@ namespace MHelper
                 else
                 {
                     CustomFanSettings saved = _settings.GetCustomFanSettings();
-                    bool savedIdle = HasSavedCurve(saved) && !saved.Enabled;
+                    bool savedIdle = HasDrawnCurve() && !DrawnCurveActive(saved);
                     _lblFanResult.Text = manualMode
                         ? L.T("Applies on release (0–100% normal, 101–150% boost). Hover ⓘ for details.")
                         : savedIdle ? L.T("Your saved curve, not in use now. Click Apply Custom Curves to use it.")
@@ -1653,6 +1673,9 @@ namespace MHelper
                 bool follow = _settings.GetExtraBool(FanLink.KeyFollowHotter, false);
                 int[] shownCpu = !follow && _acpi.TryReadFanTables(out verified) ? verified.CpuSpeeds : res.AppliedCpuSpeeds;
                 int[] shownGpu = verified != null ? verified.GpuSpeeds : res.AppliedGpuSpeeds;
+                // The curve editor keeps the drawn curve: a fixed speed must not end up there and be applied over it.
+                int[] drawnCpu, drawnGpu;
+                if (_settings.TryGetDrawnFanCurve(out drawnCpu, out drawnGpu)) { shownCpu = drawnCpu; shownGpu = drawnGpu; }
 
                 for (int i = 0; i < 7; i++)
                 {

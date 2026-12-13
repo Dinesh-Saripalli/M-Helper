@@ -168,6 +168,10 @@ namespace MHelper.Hardware
         private bool _customFanEnabled;
         private int[] _customFanCpuSpeeds;
         private int[] _customFanGpuSpeeds;
+        // The last curve drawn and applied in the curve editor. A manual (fixed) speed is saved in the CustomFan* slot
+        // too, so without this a fixed 50 % replaced the user's curve (tomek #1). Null = take CustomFan* if it is drawn.
+        private int[] _drawnFanCpuSpeeds;
+        private int[] _drawnFanGpuSpeeds;
 
         public AppSettings(string customSettingsPath = null)
         {
@@ -370,7 +374,7 @@ namespace MHelper.Hardware
         // ---- Per-mode settings: fan curve + CPU limits remembered per performance mode ----
         private static readonly string[] PerModeKeys =
         {
-            "CustomFanEnabled", "CustomFanCpu", "CustomFanGpu",
+            "CustomFanEnabled", "CustomFanCpu", "CustomFanGpu", "CustomFanCurveCpu", "CustomFanCurveGpu",
             "IntelPl1Enabled", "IntelPl1Watts", "IntelPl2Enabled", "IntelPl2Watts", "IntelTempEnabled", "IntelTempLimitC",
             "RyzenTdpEnabled", "RyzenTdpWatts", "RyzenTempEnabled", "RyzenTempLimitC"
         };
@@ -392,7 +396,7 @@ namespace MHelper.Hardware
         // Not under "Mode." so ClearModeProfiles never wipes it. Performance mode / Cooler Boost: Game.Profile.Shift / .CoolerBoost.
         internal static readonly string[] GameKeys =
         {
-            "CustomFanEnabled", "CustomFanCpu", "CustomFanGpu",
+            "CustomFanEnabled", "CustomFanCpu", "CustomFanGpu", "CustomFanCurveCpu", "CustomFanCurveGpu",
             "IntelPl1Enabled", "IntelPl1Watts", "IntelPl2Enabled", "IntelPl2Watts", "IntelTempEnabled", "IntelTempLimitC",
             "IntelUvEnabled", "IntelUvMv", "IntelUvCacheMv", "IntelUvLinked",
             "RyzenTdpEnabled", "RyzenTdpWatts", "RyzenTempEnabled", "RyzenTempLimitC",
@@ -431,6 +435,7 @@ namespace MHelper.Hardware
                 // Keys a profile lacks (e.g. no fan curve saved) fall back to "off".
                 var set = new HashSet<string>(keys, StringComparer.Ordinal);
                 _customFanEnabled = false;
+                if (set.Contains("CustomFanCurveCpu")) { _drawnFanCpuSpeeds = null; _drawnFanGpuSpeeds = null; }
                 _intelPl1Enabled = _intelPl2Enabled = _intelTempEnabled = false;
                 _ryzenTdpEnabled = _ryzenTempEnabled = false;
                 if (set.Contains("IntelUvEnabled")) _intelUvEnabled = false;
@@ -614,8 +619,21 @@ namespace MHelper.Hardware
             {
                 if (enabled && cpuSpeeds != null && gpuSpeeds != null && cpuSpeeds.Length == 7 && gpuSpeeds.Length == 7)
                 {
-                    _customFanCpuSpeeds = MsiAcpi.SanitizeFanSpeeds(cpuSpeeds);
-                    _customFanGpuSpeeds = MsiAcpi.SanitizeFanSpeeds(gpuSpeeds);
+                    int[] cpu = MsiAcpi.SanitizeFanSpeeds(cpuSpeeds);
+                    int[] gpu = MsiAcpi.SanitizeFanSpeeds(gpuSpeeds);
+                    if (!IsManualPair(cpu, gpu))
+                    {
+                        _drawnFanCpuSpeeds = (int[])cpu.Clone();
+                        _drawnFanGpuSpeeds = (int[])gpu.Clone();
+                    }
+                    else if (_drawnFanCpuSpeeds == null && IsDrawnPair(_customFanCpuSpeeds, _customFanGpuSpeeds))
+                    {
+                        // An ini from before the separate slot: keep the drawn curve before the fixed speed replaces it.
+                        _drawnFanCpuSpeeds = (int[])_customFanCpuSpeeds.Clone();
+                        _drawnFanGpuSpeeds = (int[])_customFanGpuSpeeds.Clone();
+                    }
+                    _customFanCpuSpeeds = cpu;
+                    _customFanGpuSpeeds = gpu;
                     _customFanEnabled = _categories.ShowCustomFanCurves;
                 }
                 else
@@ -623,6 +641,33 @@ namespace MHelper.Hardware
                     _customFanEnabled = false;
                 }
             }
+        }
+
+        /// <summary>
+        /// The user's drawn curve, for the curve editor: kept when a fixed speed or Auto is used later. False when none
+        /// was ever drawn (only a fixed speed, or nothing).
+        /// </summary>
+        public bool TryGetDrawnFanCurve(out int[] cpu, out int[] gpu)
+        {
+            lock (_gate)
+            {
+                int[] c = _drawnFanCpuSpeeds, g = _drawnFanGpuSpeeds;
+                if (c == null || g == null) { c = _customFanCpuSpeeds; g = _customFanGpuSpeeds; }
+                if (!IsDrawnPair(c, g)) { cpu = null; gpu = null; return false; }
+                cpu = (int[])c.Clone();
+                gpu = (int[])g.Clone();
+                return true;
+            }
+        }
+
+        private static bool IsManualPair(int[] cpu, int[] gpu)
+        {
+            return FanLink.IsManualSpeed(cpu) && FanLink.IsManualSpeed(gpu);
+        }
+
+        private static bool IsDrawnPair(int[] cpu, int[] gpu)
+        {
+            return cpu != null && gpu != null && cpu.Length == 7 && gpu.Length == 7 && !IsManualPair(cpu, gpu);
         }
 
         public void ClearCustomFanAutoApply()
@@ -999,6 +1044,14 @@ namespace MHelper.Hardware
                     int[] gpuCurve;
                     if (TryParseFanCurve(v, out gpuCurve)) s._customFanGpuSpeeds = gpuCurve;
                     break;
+                case "CustomFanCurveCpu":
+                    int[] drawnCpu;
+                    if (TryParseFanCurve(v, out drawnCpu)) s._drawnFanCpuSpeeds = drawnCpu;
+                    break;
+                case "CustomFanCurveGpu":
+                    int[] drawnGpu;
+                    if (TryParseFanCurve(v, out drawnGpu)) s._drawnFanGpuSpeeds = drawnGpu;
+                    break;
             }
         }
 
@@ -1065,6 +1118,11 @@ namespace MHelper.Hardware
                 sb.AppendLine("CustomFanCpu=" + FormatFanCurve(_customFanCpuSpeeds));
             if (_customFanGpuSpeeds != null && _customFanGpuSpeeds.Length == 7)
                 sb.AppendLine("CustomFanGpu=" + FormatFanCurve(_customFanGpuSpeeds));
+            if (_drawnFanCpuSpeeds != null && _drawnFanCpuSpeeds.Length == 7 && _drawnFanGpuSpeeds != null && _drawnFanGpuSpeeds.Length == 7)
+            {
+                sb.AppendLine("CustomFanCurveCpu=" + FormatFanCurve(_drawnFanCpuSpeeds));
+                sb.AppendLine("CustomFanCurveGpu=" + FormatFanCurve(_drawnFanGpuSpeeds));
+            }
             foreach (KeyValuePair<string, int> kv in _msiServiceOriginalStart)
             {
                 sb.AppendLine("MsiSvcStart_" + kv.Key + "=" + IniInt(kv.Value));

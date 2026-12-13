@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "MSI 未列出此型號的驅動程式。",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "按一下驅動程式即可在瀏覽器中開啟其下載頁面。日期為 MSI 的發布日期。",
   "No link available.": "沒有可用的連結。",
-  "Could not open the browser.": "無法開啟瀏覽器。"
+  "Could not open the browser.": "無法開啟瀏覽器。",
+  "Generic fan curve in use. Your custom curve is kept.": "正在使用通用風扇曲線。你的自訂曲線已保留。",
+  "Generic fan curve in use (this laptop's own is unknown).": "正在使用通用風扇曲線（未知本機原廠曲線）。"
 }

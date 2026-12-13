@@ -759,5 +759,7 @@
   "MSI lists no drivers for this model.": "MSI bu model için sürücü listelemiyor.",
   "Click a driver to open its download in your browser. Dates are MSI's release dates.": "İndirme sayfasını tarayıcında açmak için bir sürücüye tıkla. Tarihler MSI'ın yayın tarihleridir.",
   "No link available.": "Bağlantı yok.",
-  "Could not open the browser.": "Tarayıcı açılamadı."
+  "Could not open the browser.": "Tarayıcı açılamadı.",
+  "Generic fan curve in use. Your custom curve is kept.": "Genel fan eğrisi kullanılıyor. Özel eğriniz korunuyor.",
+  "Generic fan curve in use (this laptop's own is unknown).": "Genel fan eğrisi kullanılıyor (fabrika eğrisi bilinmiyor)."
 }
