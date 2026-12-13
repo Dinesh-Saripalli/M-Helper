@@ -117,6 +117,16 @@ namespace MHelper
             Controls.Add(_lblName);
             y += S(24);
 
+            // GPU Curve Lab in control: a banner on top and every control locked, so nobody wonders why Apply does nothing.
+            string labDetail;
+            _labInUse = GpuTuning.CurveLabInUse(out labDetail);
+            if (_labInUse)
+            {
+                Panel banner = LabBanner(pad, y, w, labDetail);
+                Controls.Add(banner);
+                y += banner.Height + S(10);
+            }
+
             GpuClockInfo d = GpuTuning.DefaultInfo(gpuName);
             int sx = cpad - S(4), sw = iw + S(8);
 
@@ -177,10 +187,10 @@ namespace MHelper
             _lblStatus = new Label
             {
                 Text = "", Font = UiFonts.Regular82, ForeColor = TextMuted,
-                Location = new Point(pad, y), Size = new Size(w, S(36)), AutoEllipsis = true, UseMnemonic = false
+                Location = new Point(pad, y), Size = new Size(w, S(54)), AutoEllipsis = true, UseMnemonic = false   // 3 lines: the GPU Curve Lab notice is long
             };
             Controls.AddRange(new Control[] { _lblNow, _lblStatus });
-            y += S(42);
+            y += S(60);
             UiScroll.SetHeight(this, y, null);
 
             _tips.SetToolTip(_sCore, L.T("Raise in small steps; if a game crashes or glitches, lower it."));
@@ -190,6 +200,38 @@ namespace MHelper
             _tips.SetToolTip(_chkStartup, L.T("Re-applies these values when M-Helper starts and when the performance mode changes.\nThe sleeping GPU is never woken for this."));
             _tips.SetToolTip(_btnReset, L.T("Set both offsets to 0 and remove the clock limit."));
             _tips.SetToolTip(_btnRead, L.T("Wakes the GPU once to show its current offsets."));
+
+            if (_labInUse)
+            {
+                foreach (Control c in new Control[] { _sCore, _sMem, _sLimit, _chkLimit, _chkStartup, _btnApply, _btnReset })
+                    c.Enabled = false;
+                _btnApply.BackColor = BgButton;   // a blue Apply would still look clickable
+                _btnApply.ForeColor = _btnReset.ForeColor = TextMuted;
+                SetStatus(L.T("Locked while GPU Curve Lab controls the GPU (see above)."), true);
+            }
+        }
+
+        private bool _labInUse;
+
+        // Amber-edged card: what happened, what is paused, how to get M-Helper's tuning back.
+        private Panel LabBanner(int x, int y, int w, string detail)
+        {
+            int ip = S(12), tw = w - ip * 2 - S(4);
+            string title = L.T("GPU Curve Lab is controlling this GPU");
+            string body = L.T("M-Helper's GPU offsets, clock limit and \"Apply on startup\" are paused here, so they can't wipe the lab's undervolt curve. Your saved values are kept.")
+                          + "\n\n" + detail;
+            var p = new Panel { Location = new Point(x, y), BackColor = BgCard };
+            var lt = new Label { Text = title, Font = UiFonts.Semibold84, ForeColor = AccentAmber, Location = new Point(ip + S(4), S(10)), Size = new Size(tw, S(20)), UseMnemonic = false };
+            Size bs = TextRenderer.MeasureText(body, UiFonts.Regular82, new Size(tw, int.MaxValue), TextFormatFlags.WordBreak);
+            var lb = new Label { Text = body, Font = UiFonts.Regular82, ForeColor = TextPrimary, Location = new Point(ip + S(4), S(34)), Size = new Size(tw, bs.Height + S(4)), UseMnemonic = false };
+            p.Size = new Size(w, lb.Bottom + S(10));
+            p.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(AccentAmber, 1)) e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
+                using (var br = new SolidBrush(AccentAmber)) e.Graphics.FillRectangle(br, 0, 0, S(4), p.Height);
+            };
+            p.Controls.AddRange(new Control[] { lt, lb });
+            return p;
         }
 
         private static string Signed(int v) { return (v > 0 ? "+" : "") + v + " MHz"; }
@@ -245,14 +287,17 @@ namespace MHelper
         private void SetBusy(bool busy)
         {
             _busy = busy;
-            _btnApply.Enabled = !busy;
-            _btnReset.Enabled = !busy;
+            _btnApply.Enabled = !busy && !_labInUse;
+            _btnReset.Enabled = !busy && !_labInUse;
             _btnRead.Enabled = !busy;
         }
 
         private void DoApply(bool reset)
         {
             if (_busy) return;
+            // GPU Curve Lab in use: nothing is written and nothing is saved, the window only says why.
+            string labNotice = GpuTuning.CurveLabNotice();
+            if (labNotice != null) { SetStatus(labNotice, true); return; }
             if (reset)
             {
                 _sCore.SetValueSilently(0);

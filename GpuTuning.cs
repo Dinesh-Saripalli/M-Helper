@@ -49,6 +49,55 @@ namespace MHelper
 
         public const string KeyLimitActive = "Gpu.LimitActive";   // a clock limit M-Helper set may still be in the driver
 
+        // GPU Curve Lab (a separate app) edits the GPU's voltage/frequency curve. The offsets written here go through a
+        // call that wipes that curve, so while the lab is in use M-Helper leaves the GPU clocks alone: Apply,
+        // SetClockLimit and ApplySaved all refuse. "In use" = a curve was applied from the lab (its Reset to stock ends
+        // that) or one of its scans is running. Read-only contract with the lab:
+        //   %ProgramData%\GpuCurveLab\gpu-curve.txt  lines "mv=", "mhz=" (mv > 0 = a lab curve is applied)
+        //   mutex Global\GpuCurveLab.Scan             held while a scan runs
+        public static bool CurveLabInUse(out string detail)
+        {
+            detail = null;
+            try
+            {
+                System.Threading.Mutex m;
+                if (System.Threading.Mutex.TryOpenExisting(@"Global\GpuCurveLab.Scan", out m))
+                    using (m)
+                    {
+                        bool got;
+                        try { got = m.WaitOne(0); } catch (System.Threading.AbandonedMutexException) { got = true; }
+                        if (got) m.ReleaseMutex();
+                        else { detail = L.T("GPU Curve Lab is running a scan."); return true; }
+                    }
+            }
+            catch { }
+            try
+            {
+                string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"GpuCurveLab\gpu-curve.txt");
+                if (!File.Exists(f)) return false;
+                int mv = 0, mhz = 0;
+                foreach (string line in File.ReadAllLines(f))
+                {
+                    int i = line.IndexOf('=');
+                    if (i <= 0) continue;
+                    string k = line.Substring(0, i).Trim(), v = line.Substring(i + 1).Trim();
+                    if (k == "mv") int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out mv);
+                    else if (k == "mhz") int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out mhz);
+                }
+                if (mv <= 0) return false;
+                detail = L.F("GPU Curve Lab has a curve applied ({0} MHz at {1} mV). Press \"Reset to stock\" there to use M-Helper's GPU tuning again.", mhz, mv);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>The full sentence shown to the user when the lab is in use; null when it is not.</summary>
+        public static string CurveLabNotice()
+        {
+            string d;
+            return CurveLabInUse(out d) ? L.T("M-Helper's GPU tuning is off while GPU Curve Lab controls the GPU.") + " " + d : null;
+        }
+
         private static readonly object Gate = new object();
         private static bool _inited;
         private static int _initTick;                 // Environment.TickCount of the last init attempt
@@ -236,7 +285,8 @@ namespace MHelper
         // Asleep GPU: returns false with error == AsleepMessage (nothing woken, nothing written).
         public static bool Apply(int coreMhz, int memMhz, out string error)
         {
-            error = null;
+            error = CurveLabNotice();
+            if (error != null) return false;
             lock (Gate)
             {
                 if (!EnsureInit()) { error = L.T("No laptop NVIDIA GPU found."); return false; }
@@ -291,7 +341,8 @@ namespace MHelper
         // asleep, because nvidia-smi would wake it.
         public static bool SetClockLimit(int? maxMhz, out string error)
         {
-            error = null;
+            error = CurveLabNotice();
+            if (error != null) return false;
             lock (Gate)
             {
                 if (!EnsureInit()) { error = L.T("No laptop NVIDIA GPU found."); return false; }
@@ -354,6 +405,8 @@ namespace MHelper
             try
             {
                 if (settings == null || !settings.GetExtraBool(KeyEnabled, false)) return;
+                string lab;
+                if (CurveLabInUse(out lab)) return;   // the lab owns the GPU clocks: write nothing, change no setting
                 lock (Gate)
                 {
                     if (!EnsureInit()) return;

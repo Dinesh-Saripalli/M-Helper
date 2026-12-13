@@ -71,6 +71,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
   - Three fonts (Default, Orbitron, Tomorrow) with a live preview; crisp letters with a smooth black outline.
   - FPS from Windows' own DXGI kernel events (ETW), with no injection into games. CPU watts from Windows' built-in RAPL energy meter. The NVIDIA GPU is only read while a game runs and the GPU is awake.
 - **GPU Tuning (NVIDIA):** core and memory clock offsets plus a max-clock limit, with its own button.
+  - **Using [GPU Curve Lab](https://github.com/Shadowjump/GpuCurveLab) for an undervolt?** M-Helper detects it: while a lab curve is applied or a lab scan runs, the GPU tuning window shows an amber *GPU Curve Lab is controlling this GPU* notice and pauses M-Helper's offsets, clock limit and *Apply on startup*, because M-Helper's offset write would wipe the lab's curve. Your saved values are kept. To use M-Helper's GPU tuning again, press **Reset to stock** in the lab. Fan curves, modes and everything else in M-Helper work as usual next to the lab.
 - **Automation:** separate fan curve and CPU limits per performance mode, plus automatic mode and refresh-rate switching on battery / plugged in (both optional).
 - **Game mode:** switches to your game settings (mode, fans, CPU limits, undervolt) while a game runs and back when it closes. Detects fullscreen and library games, or add your own (optional).
 - **BIOS & Driver Update Check:** queries MSI's support site for your exact model.
@@ -124,7 +125,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **MSI Vector A18 HX A9WHG** | `MS-182L` / `182LIMS1.111` | Ryzen 9 9955HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Fire Range | ✅ `0DB0:1605` | Primary test machine |
 | **MSI Crosshair A16 HX D8WGKG** | `MS-15PL` / `15PLIMS1.106` | Ryzen 9 8940HX + RTX 5070 | `v2.8` | ✅ (EC dump verified) | ✅ `MobileHxAm5` | ✅ `1462:1603` | Community verified ([#2](https://github.com/Shadowjump/M-Helper/issues/2)) |
-| **MSI Vector 16 HX AI A2XWHG** | `15M3EMS1.113` | Intel Core Ultra 9 275HX | `v2.8` | ✅ | ✅ Intel PL1/PL2 & Temp | ✅ `1462:1603` | Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1)) |
+| **MSI Vector 16 HX AI A2XWHG** | `15M3EMS1.113` | Intel Core Ultra 9 275HX or Ultra 7 255HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Intel PL1/PL2 & Temp | ✅ `1462:1603` | Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1)) |
 | **MSI Crosshair 17 HX AI D2XWGKG** | `MS-17T4` / `17T4EMS1.107` | Intel Core Ultra 9 275HX + RTX 5070 | `v2.8` | ✅ | ✅ Intel PL1/PL2 | ✅ `1462:1603` | Community verified ([#3](https://github.com/Shadowjump/M-Helper/issues/3)) |
 | **MSI Alpha 15 B5EEK** | `MS-158L` / `158LEMS1.103` | Ryzen 7 5800H + RX 6600M | `v1` data blocks | 🧪 modes, fans, curves (no charge limit / Cooler Boost / Fn-Win) | ❌ | – | New in v1.0.25, community testing |
 
@@ -211,6 +212,7 @@ Thank you to everyone who tries M-Helper on their own laptop and reports back:
 - **[cesarcamps](https://github.com/cesarcamps)** (Crosshair A16 HX): hardware report ([#2](https://github.com/Shadowjump/M-Helper/issues/2))
 - **[juniorventer1200-byte](https://github.com/juniorventer1200-byte)** (Crosshair 17 HX AI): keyboard colours and hotkeys ([#3](https://github.com/Shadowjump/M-Helper/issues/3))
 - **[raizt88](https://github.com/raizt88)** (Stealth A16 AI+): SteelSeries keyboard report ([#4](https://github.com/Shadowjump/M-Helper/issues/4))
+- **[u/TechUnsupport](https://www.reddit.com/user/TechUnsupport/)** (Prestige 16 AI+): Fn/Win key swap, large text and touchpad scrolling fixes
 
 Helped test and want to be listed, or listed and want to be removed? Message **u/Shadowjump** on Reddit or open an issue.
 

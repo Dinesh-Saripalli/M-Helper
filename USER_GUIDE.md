@@ -190,6 +190,8 @@ Click **Overlay** on the main popup. Like RivaTuner, it draws outlined text insi
 ### GPU tuning (NVIDIA)
 Click **GPU** on the main popup (shown only on laptops with an NVIDIA GPU): core and memory clock offsets, plus an optional maximum core clock. Settings are re-applied after a restart and a mode change. **Reset** goes back to stock.
 
+**Using GPU Curve Lab (separate undervolt app)?** Only one tool may set the GPU clock: M-Helper's offsets would wipe the lab's curve. M-Helper notices the lab on its own. While a lab curve is applied or a lab scan runs, this window shows an amber **GPU Curve Lab is controlling this GPU** box, and its offsets, clock limit and *Apply on startup* are paused (nothing is written, your values are kept). To use M-Helper's GPU tuning again, press **Reset to stock** in the lab. Everything else in M-Helper (fans, modes, CPU tuning, overlay) works as usual next to the lab.
+
 ### Automation (⚙ Settings → AUTOMATION)
 Both are off by default:
 - **Separate settings per performance mode:** fan curve and CPU limits are saved per mode (Eco / Balanced / Extreme) and swap in when the mode changes.

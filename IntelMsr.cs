@@ -96,6 +96,26 @@ namespace MHelper.Hardware
         private const int PlaneCore = 0;
         private const int PlaneCache = 2;
         private static readonly string UvLockedHint = L.N("Undervolting is blocked on this laptop (Intel Undervolt Protection in the BIOS, or not supported by this CPU).");
+        // Other undervolt tools use the same OC mailbox; while one runs, our write/read-back can be overwritten.
+        private static readonly string UvOtherToolHint = L.N("Undervolt not applied: {0} is running and uses the same CPU setting. Exit it completely (in ThrottleStop also choose \"Do not save voltages\"), restart Windows, then try again.");
+        private static readonly string[] OtherUndervoltTools = { "ThrottleStop", "XtuUiLauncher", "PerfTune" };
+
+        /// <summary>Name of a running tool that also writes the OC mailbox, or null.</summary>
+        private static string FindOtherUndervoltTool()
+        {
+            foreach (string name in OtherUndervoltTools)
+            {
+                try
+                {
+                    Process[] list = Process.GetProcessesByName(name);
+                    bool found = list.Length > 0;
+                    foreach (Process p in list) p.Dispose();
+                    if (found) return name == "ThrottleStop" ? "ThrottleStop" : "Intel XTU";
+                }
+                catch { }
+            }
+            return null;
+        }
 
         // Pinned upstream PawnIO.Modules v0.2.12 IntelMCHBAR.bin (read-only MCHBAR access) exact size & SHA-256
         public const int ExpectedMchbarModuleSizeBytes = 13332;
@@ -821,6 +841,7 @@ namespace MHelper.Hardware
 
                 // --- 3. Core + cache voltage offset (undervolt) via OC mailbox (MSR 0x150) ---
                 bool uvBlocked = false;
+                string uvFailedPart = null;   // which step failed, for the message: read / core / cache
                 if (undervoltMv.HasValue)
                 {
                     int target = Math.Max(MinUvMv, Math.Min(MaxUvMv, undervoltMv.Value));
@@ -829,6 +850,7 @@ namespace MHelper.Hardware
                     if (!ReadVoltageOffsetLocked(PlaneCore, out oldCore) || !ReadVoltageOffsetLocked(PlaneCache, out oldCache))
                     {
                         uvBlocked = true;
+                        uvFailedPart = "read";
                     }
                     else
                     {
@@ -837,12 +859,14 @@ namespace MHelper.Hardware
                         {
                             WriteVoltageOffsetLocked(PlaneCore, oldCore); // best-effort restore
                             uvBlocked = true;
+                            uvFailedPart = "core";
                         }
                         else if (!WriteVoltageOffsetLocked(PlaneCache, targetCache))
                         {
                             WriteVoltageOffsetLocked(PlaneCore, oldCore); // all or nothing: put core back too
                             WriteVoltageOffsetLocked(PlaneCache, oldCache);
                             uvBlocked = true;
+                            uvFailedPart = "cache";
                         }
                         else
                         {
@@ -856,7 +880,20 @@ namespace MHelper.Hardware
                 // Show the BIOS unlock hint once, even when both power and temp limits are locked.
                 string biosHint = plBlocked || tempBlocked ? " " + L.T(BiosUnlockHint) : "";
                 // A blocked undervolt is reported but does not fail PL/temp limits that did apply.
-                string uvNote = uvBlocked ? " " + L.T(UvLockedHint) : "";
+                string uvNote = "";
+                if (uvBlocked)
+                {
+                    string otherTool = FindOtherUndervoltTool();
+                    if (otherTool != null)
+                        uvNote = " " + L.F(UvOtherToolHint, otherTool);
+                    else
+                    {
+                        string part = uvFailedPart == "core" ? L.T("the core offset did not stick")
+                                    : uvFailedPart == "cache" ? L.T("the core offset stuck, the cache offset did not (core put back)")
+                                    : L.T("the CPU did not answer the voltage query");
+                        uvNote = " " + L.T(UvLockedHint) + " (" + part + ")";
+                    }
+                }
                 if (failures.Count == 0 && applied.Count > 0)
                     return new IntelApplyResult { Ok = true, Summary = string.Join(", ", applied.ToArray()) + (uvBlocked ? "." : "") + uvNote, PowerLimitsChanged = plChanged, UndervoltBlocked = uvBlocked, AnythingApplied = true, EffectivePl2W = effectivePl2 };
                 if (applied.Count > 0)
