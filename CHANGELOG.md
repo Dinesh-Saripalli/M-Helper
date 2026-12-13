@@ -1,5 +1,10 @@
 # M-Helper changelog (handoff notes; newest on top)
 
+## 2026-12-14 (Release v1.0.27: a fixed fan speed no longer replaces the drawn curve; clearer generic-curve message)
+- `AppSettings`: drawn curve in its own ini slot `CustomFanCurveCpu/Gpu` (`TryGetDrawnFanCurve`), kept through a fixed speed / Auto / Silent, in per-mode and Game profiles; an older ini's drawn `CustomFan*` is moved there before a fixed speed replaces it. Curve editor always shows it.
+- "Restart the laptop to get its own fan curve back" -> `FansPowerForm.GenericAutoCurveNote` ("Generic fan curve in use ..."), main window after Auto / Silent only; 13 languages.
+- Tested: settings harness 26/26, Fans + Power form (no EC) opens with the drawn curve, `--report` on the A18. NOT tested: fixed speed / Switch Back to Auto on a real EC.
+
 ## 2026-12-14 (Release v1.0.26: steps aside for GPU Curve Lab; clearer Intel undervolt message)
 - GPU tuning window: amber 'GPU Curve Lab is controlling this GPU' box, offsets / clock limit / Apply on startup paused while a lab curve is applied or a lab scan runs (lab: github.com/Shadowjump/GpuCurveLab). README + USER_GUIDE explain it.
 - Intel undervolt blocked: names ThrottleStop / Intel XTU when running, else which step failed.
