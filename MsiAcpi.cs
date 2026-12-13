@@ -146,7 +146,7 @@ namespace MHelper.Hardware
                 int optionFlags, int classFlags, int instanceFlags, ref CompileStatus info);
         }
 
-        private static string Compile(string mof)
+        internal static string Compile(string mof)
         {
             object instance = null;
             try
@@ -348,8 +348,45 @@ namespace MHelper.Hardware
         public EcLayout Layout { get; private set; }
         /// <summary>The models msi-ec lists for this EC firmware (null when not listed).</summary>
         public string LayoutModels { get; private set; }
+
+        // Older MSI BIOS without MSI_ACPI: EC bytes through MSI's WMI data blocks (MsiWmiV1.cs). Null on every other laptop.
+        private WmiV1Channel _v1;
+        private WmiV1Profile _v1Profile;
+
+        /// <summary>True when the EC is reached through MSI's older WMI data blocks (e.g. Alpha 15 B5EE), not MSI_ACPI.</summary>
+        public bool IsWmiV1 { get { return _v1 != null; } }
+
+        /// <summary>How M-Helper reaches the EC, for the report.</summary>
+        public string Channel
+        {
+            get
+            {
+                return _v1 == null ? "MSI_ACPI (" + _acpiClassName + ")"
+                    : "WMI data blocks, " + _v1.Describe() + ", map " + _v1Profile.Name + "; " + _v1Profile.Notes;
+            }
+        }
+
+        /// <summary>False where this laptop's EC can't be reached for the feature (only on the WMI data-block channel).</summary>
+        public bool HasChargeLimit { get { return _v1 == null || _v1Profile.Has(RegChargeLimit); } }
+        public bool HasCoolerBoost { get { return _v1 == null || _v1Profile.Has(RegCoolerBoost); } }
+        public bool HasFnWinSwap { get { return _v1 == null || _v1Profile.Has(RegFnWinSwap); } }
+        public bool HasWebcamSwitch { get { return _v1 == null || _v1Profile.Has(RegWebcam); } }
+        public bool HasMicMuteLed { get { return _v1 == null || _v1Profile.Has(RegMicMuteLed); } }
+        public bool HasGpuSwitch { get { return _v1 == null || (_v1Profile.Has(RegGpuSwitchRequest) && _v1Profile.Has(RegCapabilities)); } }
+
+        /// <summary>Whether this EC takes the mode (Sport is missing on older layouts, see EcLayout.ShiftModes).</summary>
+        public bool SupportsShiftMode(ShiftMode mode)
+        {
+            if (mode == ShiftMode.Unknown) return false;
+            if (_v1 == null) return true;
+            return Layout != null && Array.IndexOf(Layout.ShiftModes, (byte)mode) >= 0;
+        }
+
+        /// <summary>Highest fan speed (%) written to this EC.</summary>
+        public int FanSpeedCapPct { get { return _v1 != null ? _v1Profile.MaxFanSpeedPct : MaxFanSpeedPct; } }
+
         // Why EC writes are locked: kept as raw data and worded at read time (L.English() in the report keeps it English).
-        private enum WriteLockKind { None, WmiVersion, EcFirmware, EcUnreadable, EcSanity, EcLayout }
+        private enum WriteLockKind { None, WmiVersion, EcFirmware, EcUnreadable, EcSanity, EcLayout, V1Sanity }
         private WriteLockKind _writeLock;
         private byte _sanityCharge;
         private byte _sanityShift;
@@ -365,6 +402,7 @@ namespace MHelper.Hardware
                     case WriteLockKind.EcUnreadable: return L.T("Could not read EC registers for safety validation.");
                     case WriteLockKind.EcSanity: return L.F("EC sanity check failed (0xD7=0x{0:X2}, 0xD2=0x{1:X2}); writes locked to protect hardware.", _sanityCharge, _sanityShift);
                     case WriteLockKind.EcLayout: return L.F("This EC keeps its settings at other addresses (msi-ec layout {0}); writes locked until M-Helper supports it.", Layout != null ? Layout.Name : "");
+                    case WriteLockKind.V1Sanity: return L.F("EC sanity check failed (mode 0x{0:X2}, fan mode 0x{1:X2}); writes locked to protect hardware.", _sanityShift, _sanityCharge);
                     default: return null;
                 }
             }
@@ -391,7 +429,10 @@ namespace MHelper.Hardware
             ManagementClass pkgClass;
             if (!TryBind(acpiClassName, pkgClassName, out scope, out inst, out pkgClass, out error))
             {
-                return null;
+                // No MSI_ACPI: older MSI BIOS may still have the WMI data blocks. Only firmware with a known map opens.
+                MsiAcpi v1 = TryOpenWmiV1();
+                if (v1 != null) error = null;
+                return v1;
             }
 
             var acpi = new MsiAcpi(scope, inst, pkgClass, acpiClassName, pkgClassName);
@@ -424,6 +465,60 @@ namespace MHelper.Hardware
             return acpi;
         }
 
+        private static MsiAcpi TryOpenWmiV1()
+        {
+            using (Mutex gate = OpenGlobalEcMutex())
+            {
+                bool held = false;
+                WmiV1Channel ch = null;
+                string fw = null;
+                try
+                {
+                    try { held = gate.WaitOne(2000); }
+                    catch (AbandonedMutexException) { held = true; }
+                    if (!held) return null;
+
+                    string err;
+                    ch = WmiV1Channel.TryOpen(out err);
+                    if (ch == null) return null;
+                    fw = ch.ReadFirmware();
+                }
+                catch
+                {
+                    if (ch != null) ch.Dispose();
+                    return null;
+                }
+                finally
+                {
+                    if (held) { try { gate.ReleaseMutex(); } catch { } }
+                }
+
+                WmiV1Profile profile = WmiV1Profiles.Find(fw);
+                if (profile == null)
+                {
+                    ch.Dispose();
+                    return null;
+                }
+
+                var acpi = new MsiAcpi(null, null, null, null, null);
+                acpi._v1 = ch;
+                acpi._v1Profile = profile;
+                acpi.WmiMajor = 1;
+                acpi.WmiMinor = 0;
+                acpi.EcFirmware = fw;
+                string models;
+                acpi.Layout = EcLayouts.Find(fw, out models);
+                acpi.LayoutModels = models;
+                acpi.ValidateWriteSafety();
+                if (acpi.CanWrite)
+                    acpi.RunBatchLocked(delegate { acpi.CaptureStockAutoCurvesIfValidLocked(); return true; }, false);
+                if (acpi._stockAutoCpu == null || acpi._stockAutoGpu == null)
+                    acpi.SetStockFanTable(profile.StockCpuSpeeds, profile.StockGpuSpeeds);
+                acpi._cachedBatteryHealthPct = 0;
+                return acpi;
+            }
+        }
+
         private void CaptureStockAutoCurvesIfValidLocked()
         {
             if (_stockAutoCpu != null && _stockAutoGpu != null) return;
@@ -452,7 +547,7 @@ namespace MHelper.Hardware
         /// <summary>The built-in default tables were read from the Vector A18 (EC 182L...); elsewhere they are only a fallback.</summary>
         private bool BuiltInTableIsOwn
         {
-            get { return EcFirmware != null && EcFirmware.StartsWith("182L", StringComparison.Ordinal); }
+            get { return _v1 == null && EcFirmware != null && EcFirmware.StartsWith("182L", StringComparison.Ordinal); }
         }
 
         private static bool IsBuiltInTable(byte[] cpu, byte[] gpu)
@@ -549,6 +644,12 @@ namespace MHelper.Hardware
 
         private void ValidateWriteSafety()
         {
+            if (_v1 != null)
+            {
+                ValidateWriteSafetyV1();
+                return;
+            }
+
             if (WmiMajor != 2)
             {
                 CanWrite = false;
@@ -598,8 +699,47 @@ namespace MHelper.Hardware
             _writeLock = WriteLockKind.None;
         }
 
+        /// <summary>Data-block channel: the firmware must be the one the map was decoded for, msi-ec must agree on the
+        /// layout, and mode / fan mode must read back as values that layout uses.</summary>
+        private void ValidateWriteSafetyV1()
+        {
+            CanWrite = false;
+            if (string.IsNullOrEmpty(EcFirmware) || !EcFirmwarePattern.IsMatch(EcFirmware)
+                || !EcFirmware.StartsWith(_v1Profile.EcPrefix, StringComparison.Ordinal))
+            {
+                _writeLock = WriteLockKind.EcFirmware;
+                return;
+            }
+            if (Layout == null || Layout.Name != _v1Profile.LayoutName)
+            {
+                _writeLock = WriteLockKind.EcLayout;
+                return;
+            }
+
+            byte? shift = ReadEc(RegShiftMode);
+            byte? fan = ReadEc(RegFanMode);
+            if (!shift.HasValue || !fan.HasValue)
+            {
+                _writeLock = WriteLockKind.EcUnreadable;
+                return;
+            }
+            bool shiftSane = Array.IndexOf(Layout.ShiftModes, shift.Value) >= 0;
+            bool fanSane = fan.Value == (byte)FanMode.Auto || fan.Value == (byte)FanMode.Silent || fan.Value == (byte)FanMode.Advanced;
+            if (!shiftSane || !fanSane)
+            {
+                _sanityShift = shift.Value;
+                _sanityCharge = fan.Value;
+                _writeLock = WriteLockKind.V1Sanity;
+                return;
+            }
+
+            CanWrite = true;
+            _writeLock = WriteLockKind.None;
+        }
+
         public byte? ReadEc(byte address)
         {
+            if (_v1 != null) return RunBatchLocked(() => ReadEcLocked(address), null);
             byte[] input = new byte[PackageSize];
             input[0] = address;
             byte[] output = Call("Get_Data", input);
@@ -630,6 +770,7 @@ namespace MHelper.Hardware
         public bool WriteEc(byte address, byte value)
         {
             if (!CanWrite) return false;
+            if (_v1 != null) return RunBatchLocked(() => WriteEcLocked(address, value), false);
             byte[] input = new byte[PackageSize];
             input[0] = address;
             input[1] = value;
@@ -639,6 +780,13 @@ namespace MHelper.Hardware
 
         private byte? ReadEcLocked(byte address)
         {
+            if (_v1 != null)
+            {
+                WmiV1Slot slot;
+                if (!_v1Profile.TryGet(address, out slot)) return null;
+                if (_v1.Broken && !TryReconnectLocked()) return null;
+                return _v1.Read(slot.Block, slot.Index);
+            }
             byte[] input = new byte[PackageSize];
             input[0] = address;
             byte[] output = CallLocked("Get_Data", input);
@@ -649,11 +797,30 @@ namespace MHelper.Hardware
         private bool WriteEcLocked(byte address, byte value)
         {
             if (!CanWrite) return false;
+            if (_v1 != null)
+            {
+                WmiV1Slot slot;
+                if (!_v1Profile.TryGet(address, out slot) || !slot.Writable) return false;
+                if (!V1ValueAllowed(address, value)) return false;
+                if (_v1.Broken && !TryReconnectLocked()) return false;
+                return _v1.Write(slot.Block, slot.Index, value);
+            }
             byte[] input = new byte[PackageSize];
             input[0] = address;
             input[1] = value;
             byte[] output = CallLocked("Set_Data", input);
             return output != null && output.Length >= 1 && output[0] == 1;
+        }
+
+        /// <summary>Data-block channel: only values the layout uses for mode / fan mode, fan speeds up to the profile's cap.</summary>
+        private bool V1ValueAllowed(byte address, byte value)
+        {
+            if (address == RegShiftMode) return Layout != null && Array.IndexOf(Layout.ShiftModes, value) >= 0;
+            if (address == RegFanMode) return value == (byte)FanMode.Auto || value == (byte)FanMode.Silent || value == (byte)FanMode.Advanced;
+            bool cpuSpeed = address >= RegCpuFanSpeedsBase && address < RegCpuFanSpeedsBase + 7;
+            bool gpuSpeed = address >= RegGpuFanSpeedsBase && address < RegGpuFanSpeedsBase + 7;
+            if (cpuSpeed || gpuSpeed) return value <= _v1Profile.MaxFanSpeedPct;
+            return false;
         }
 
         public bool WriteEcBits(byte address, byte mask, byte value, bool force)
@@ -911,8 +1078,8 @@ namespace MHelper.Hardware
             if (cpuSpeeds == null || gpuSpeeds == null || cpuSpeeds.Length != 7 || gpuSpeeds.Length != 7)
                 return new FanApplyResult { Ok = false, Message = L.T("Invalid 7-point fan curve array.") };
 
-            int[] cpu = SanitizeFanSpeeds(cpuSpeeds);
-            int[] gpu = SanitizeFanSpeeds(gpuSpeeds);
+            int[] cpu = CapFanSpeeds(SanitizeFanSpeeds(cpuSpeeds));
+            int[] gpu = CapFanSpeeds(SanitizeFanSpeeds(gpuSpeeds));
 
             return RunBatchLocked(delegate
             {
@@ -937,7 +1104,9 @@ namespace MHelper.Hardware
 
                 byte? origMode = ReadEcLocked(RegFanMode);
                 byte? origCb = ReadEcLocked(RegCoolerBoost);
-                if (!origMode.HasValue || !origCb.HasValue)
+                // No Cooler Boost register on this channel (WMI data blocks): nothing to clear or restore.
+                bool cbMissing = !origCb.HasValue && !HasCoolerBoost;
+                if (!origMode.HasValue || (!origCb.HasValue && !cbMissing))
                 {
                     return new FanApplyResult
                     {
@@ -957,7 +1126,7 @@ namespace MHelper.Hardware
                     }
                 }
 
-                if (ok && (origCb.Value & 0x80) != 0)
+                if (ok && origCb.HasValue && (origCb.Value & 0x80) != 0)
                 {
                     ok = WriteEcLocked(RegCoolerBoost, (byte)(origCb.Value & ~0x80));
                 }
@@ -981,7 +1150,7 @@ namespace MHelper.Hardware
                         if (!WriteEcLocked((byte)(RegCpuFanSpeedsBase + i), origCpu[i])) rollbackOk = false;
                         if (!WriteEcLocked((byte)(RegGpuFanSpeedsBase + i), origGpu[i])) rollbackOk = false;
                     }
-                    if (!WriteEcLocked(RegCoolerBoost, origCb.Value)) rollbackOk = false;
+                    if (origCb.HasValue && !WriteEcLocked(RegCoolerBoost, origCb.Value)) rollbackOk = false;
                     if (!WriteEcLocked(RegFanMode, origMode.Value)) rollbackOk = false;
 
                     return new FanApplyResult
@@ -1010,8 +1179,8 @@ namespace MHelper.Hardware
         public bool WriteCustomFanTables(int[] cpuSpeeds, int[] gpuSpeeds)
         {
             if (!CanWrite || cpuSpeeds == null || gpuSpeeds == null || cpuSpeeds.Length != 7 || gpuSpeeds.Length != 7) return false;
-            int[] cpu = SanitizeFanSpeeds(cpuSpeeds);
-            int[] gpu = SanitizeFanSpeeds(gpuSpeeds);
+            int[] cpu = CapFanSpeeds(SanitizeFanSpeeds(cpuSpeeds));
+            int[] gpu = CapFanSpeeds(SanitizeFanSpeeds(gpuSpeeds));
             return RunBatchLocked(delegate
             {
                 byte? mode = ReadEcLocked(RegFanMode);
@@ -1023,6 +1192,14 @@ namespace MHelper.Hardware
                 }
                 return true;
             }, false);
+        }
+
+        /// <summary>Clamps to this EC's cap (100 % on the data-block channel, whose scale above that is unknown).</summary>
+        private int[] CapFanSpeeds(int[] speeds)
+        {
+            int cap = FanSpeedCapPct;
+            for (int i = 0; i < speeds.Length; i++) if (speeds[i] > cap) speeds[i] = cap;
+            return speeds;
         }
 
         public static int[] SanitizeFanSpeeds(int[] raw)
@@ -1127,6 +1304,8 @@ namespace MHelper.Hardware
 
         public bool SetCoolerBoost(bool enabled)
         {
+            // No Cooler Boost register on this EC channel: "off" is already true, "on" can't be done.
+            if (!HasCoolerBoost) return CanWrite && !enabled;
             return WriteEcBits(RegCoolerBoost, 0x80, enabled ? (byte)0x80 : (byte)0x00, false);
         }
 
@@ -1221,6 +1400,7 @@ namespace MHelper.Hardware
 
         private byte[] CallLocked(string method, byte[] input)
         {
+            if (_v1 != null) return null;   // no MSI_ACPI methods on the data-block channel
             if (_broken && !TryReconnectLocked())
                 return null;
 
@@ -1262,6 +1442,8 @@ namespace MHelper.Hardware
             if (DateTime.UtcNow < _nextReconnectUtc) return false;
             _nextReconnectUtc = DateTime.UtcNow + ReconnectBackoff;
 
+            if (_v1 != null) return _v1.Reconnect();
+
             WmiSchema.EnsureRegisteredUnlocked();
             ManagementScope scope;
             ManagementObject inst;
@@ -1298,6 +1480,7 @@ namespace MHelper.Hardware
                 _disposed = true;
                 if (_instance != null) _instance.Dispose();
                 if (_packageClass != null) _packageClass.Dispose();
+                if (_v1 != null) _v1.Dispose();
                 _machineGate.Dispose();
             }
         }

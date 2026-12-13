@@ -1006,7 +1006,7 @@ namespace MHelper
         /// <summary>Puts the user's Fn/Win choice back after a boot or sleep. Nothing is written until they have used the switch.</summary>
         private void ScheduleReapplyFnWinSwap(int delayMs)
         {
-            if (_acpi == null || !_acpi.CanWrite) return;
+            if (_acpi == null || !_acpi.CanWrite || !_acpi.HasFnWinSwap) return;
             if (_settings.GetExtra(AppSettings.KeyFnWinSwap) == null) return;
 
             ThreadPool.QueueUserWorkItem(delegate
@@ -1799,8 +1799,10 @@ namespace MHelper
                     y += _cardGpu.Height + S(10);
                 }
 
-                _cardBat.Visible = c.ShowBatteryLimit;
-                if (c.ShowBatteryLimit)
+                // Older MSI EC reached through WMI data blocks (Alpha 15): no charge-limit register, so no card.
+                bool showBat = c.ShowBatteryLimit && (_acpi == null || _acpi.HasChargeLimit);
+                _cardBat.Visible = showBat;
+                if (showBat)
                 {
                     _cardBat.Location = new Point(pad, y);
                     y += _cardBat.Height + S(10);
@@ -2509,7 +2511,8 @@ namespace MHelper
                     StyleButton(_btnFanAuto, s.FanMode == FanMode.Auto && !s.CoolerBoost, AccentBlue);
                     StyleButton(_btnFanSilent, s.FanMode == FanMode.Silent && !s.CoolerBoost, AccentGreen);
                     StyleButton(_btnCoolerBoost, s.CoolerBoost, AccentRed);
-                    _btnFanAuto.Enabled = _btnFanSilent.Enabled = _btnCoolerBoost.Enabled = canWrite;
+                    _btnFanAuto.Enabled = _btnFanSilent.Enabled = canWrite;
+                    _btnCoolerBoost.Enabled = canWrite && _acpi.HasCoolerBoost;
                 }
 
                 if (cats.ShowFansCooling || cats.ShowCustomFanCurves)
@@ -2536,7 +2539,7 @@ namespace MHelper
                         StyleButton(_btnBat80, s.ChargeLimitPct == 80, AccentBlue);
                         StyleButton(_btnBat100, s.ChargeLimitPct == 100, AccentAmber);
                     }
-                    _btnBat60.Enabled = _btnBat80.Enabled = _btnBat100.Enabled = _sliderBat.Enabled = canWrite;
+                    _btnBat60.Enabled = _btnBat80.Enabled = _btnBat100.Enabled = _sliderBat.Enabled = canWrite && _acpi.HasChargeLimit;
                 }
             }
 
@@ -2673,7 +2676,7 @@ namespace MHelper
                 }
                 case HotkeyAction.CoolerBoost:
                 {
-                    if (_acpi == null || !_acpi.CanWrite) { ShowOsd(osd, L.T("Cooler Boost not available"), AccentAmber); break; }
+                    if (_acpi == null || !_acpi.CanWrite || !_acpi.HasCoolerBoost) { ShowOsd(osd, L.T("Cooler Boost not available"), AccentAmber); break; }
                     byte? cb = _acpi.ReadEc(MsiAcpi.RegCoolerBoost);
                     bool target = !(cb.HasValue && (cb.Value & 0x80) != 0);
                     bool ok = _acpi.SetCoolerBoost(target);
@@ -2684,7 +2687,7 @@ namespace MHelper
                 }
                 case HotkeyAction.WebcamToggle:
                 {
-                    if (_acpi == null || !_acpi.CanWrite) { ShowOsd(osd, L.T("Webcam switch not available"), AccentAmber); break; }
+                    if (_acpi == null || !_acpi.CanWrite || !_acpi.HasWebcamSwitch) { ShowOsd(osd, L.T("Webcam switch not available"), AccentAmber); break; }
                     byte? cam = _acpi.ReadEc(MsiAcpi.RegWebcam);
                     bool target = !(cam.HasValue && (cam.Value & 0x02) != 0);
                     bool ok = _acpi.SetWebcamEnabled(target);
@@ -2734,7 +2737,7 @@ namespace MHelper
         // Mic-key LED follows the mute state (only while M-Helper handles the keys and the option is on).
         private void SyncMicLed(bool muted)
         {
-            if (_acpi == null || !_acpi.CanWrite) return;
+            if (_acpi == null || !_acpi.CanWrite || !_acpi.HasMicMuteLed) return;
             HotkeySettings hs = _settings.GetHotkeySettings();
             bool allowed = hs.Enabled && (hs.MicLed.HasValue ? hs.MicLed.Value : MicLedVerifiedModel()) && _settings.GetCategories().ShowHotkeys;
             // With the option off, only undo an LED we lit ourselves; never touch the register otherwise.
@@ -2811,7 +2814,7 @@ namespace MHelper
 
         private void ToggleCoolerBoost()
         {
-            if (_acpi == null || !_acpi.CanWrite) return;
+            if (_acpi == null || !_acpi.CanWrite || !_acpi.HasCoolerBoost) return;
             byte? cb = _acpi.ReadEc(MsiAcpi.RegCoolerBoost);
             bool currentlyOn = cb.HasValue && ((cb.Value & 0x80) != 0);
             bool target = !currentlyOn;
@@ -2822,7 +2825,7 @@ namespace MHelper
 
         private void ApplyBatteryLimit(int pct)
         {
-            if (_acpi == null || !_acpi.CanWrite) return;
+            if (_acpi == null || !_acpi.CanWrite || !_acpi.HasChargeLimit) return;
             bool ok = _acpi.SetChargeLimit(pct);
             SetStatus(ok ? L.F("Battery charge limit set to {0}% (saved in EC).", pct) : L.T("Failed to set battery charge limit."), !ok);
             RefreshHardwareStateAsync(false);

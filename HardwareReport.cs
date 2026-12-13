@@ -36,6 +36,7 @@ namespace MHelper
 
             if (header) w.WriteLine("M-Helper Status");
             w.WriteLine("  WMI Version   : {0}.{1}", acpi.WmiMajor, acpi.WmiMinor);
+            w.WriteLine("  EC Channel    : {0}", acpi.Channel);
             w.WriteLine("  EC Firmware   : {0}", acpi.EcFirmware);
             w.WriteLine("  EC Layout     : {0}", acpi.Layout != null
                 ? string.Format("{0} ({1}{2}; {3})", acpi.Layout.Name, acpi.LayoutModels, acpi.Layout.MatchesMHelperMap ? "" : ", other register map", EcLayouts.Source)
