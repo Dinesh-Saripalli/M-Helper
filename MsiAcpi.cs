@@ -358,6 +358,7 @@ namespace MHelper.Hardware
         // Direct-EC bytes are polled from this cache (refreshed at most every DirectCacheMs): port access competes with
         // Windows' own EC driver, and the refresh tick must not hit it every second. Writes and the checks before them read fresh.
         private const long DirectCacheMs = 30000;
+        private const long DirectCacheCoolerBoostMs = 5000;
         private readonly System.Collections.Generic.Dictionary<int, byte> _directCache = new System.Collections.Generic.Dictionary<int, byte>();
         private readonly System.Collections.Generic.Dictionary<int, long> _directCacheAt = new System.Collections.Generic.Dictionary<int, long>();
         private static readonly System.Diagnostics.Stopwatch DirectClock = System.Diagnostics.Stopwatch.StartNew();
@@ -371,7 +372,9 @@ namespace MHelper.Hardware
             if (_ecDirect == null) return null;
             byte cached;
             bool have = _directCache.TryGetValue(address, out cached);
-            if (!fresh && have && DirectClock.ElapsedMilliseconds - _directCacheAt[address] < DirectCacheMs) return cached;
+            // Cooler Boost also changes from its own key (handled by the EC), so it is re-read sooner.
+            long maxAge = address == 0x98 ? DirectCacheCoolerBoostMs : DirectCacheMs;
+            if (!fresh && have && DirectClock.ElapsedMilliseconds - _directCacheAt[address] < maxAge) return cached;
             byte? v = _ecDirect.Read((byte)address);
             if (v.HasValue)
             {
@@ -836,7 +839,8 @@ namespace MHelper.Hardware
 
         public byte? ReadEc(byte address)
         {
-            if (_v1 != null) return RunBatchLocked(() => ReadEcLocked(address), null);
+            // Called on user actions / events, not by the refresh tick: a direct-EC byte is read now, not from the cache.
+            if (_v1 != null) return RunBatchLocked(() => ReadEcFreshLocked(address), null);
             byte[] input = new byte[PackageSize];
             input[0] = address;
             byte[] output = Call("Get_Data", input);

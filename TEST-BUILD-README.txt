@@ -19,20 +19,25 @@ Before you start
 1. Exit any M-Helper that is running (tray icon -> Exit) and close MSI Center.
 2. Unzip this folder anywhere and run the M-Helper.exe inside it.
 
-What to check (about 15 minutes)
+What to check (about 20 minutes)
 --------------------------------
 A. Tray icon -> "Save Hardware Report...". Paste it on https://pastebin.com.
    The "EC Channel" line should end with "direct EC (...): PawnIO OK".
-B. Cooler Boost: turn it on. Fans should go to full within a few seconds.
-   Turn it off: they should come back down.
-C. Charge limit: set 60 %, plug in the charger. Does it stop charging at
+B. Modes (Eco / Balanced / Extreme), fans Auto / Silent, one custom fan
+   curve, then "Switch Back to Auto". (These came in 1.0.25.)
+C. Cooler Boost: turn it on. Fans should go to full within a few seconds.
+   Turn it off: they should come back down. Then try your laptop's own
+   Cooler Boost key: does M-Helper's button follow within a few seconds?
+D. Charge limit: set 60 %, plug in the charger. Does it stop charging at
    60 % (or hold if you are already above)? Then set it back to 100 %.
-D. Tray icon -> "Extra Settings...": tick "Swap Fn <-> Windows Key".
-   Which key opens the Start menu now? Then untick it again.
-E. Same window, "Webcam Hardware Power": untick it, open the Camera app
-   (no camera), tick it again (camera works).
-   Mic light: press the mic key. Does the light follow?
-F. One more report after all this (step A again).
+E. Tray icon -> "Extra Settings...". Before touching anything, write down:
+   - is "Swap Fn <-> Windows Key" ticked, and which key opens the Start menu?
+   - is "Webcam Hardware Power" ticked, and does the Camera app see the camera?
+   Then click each box once, check again (Start key, Camera app), and click
+   it once more to put it back. We are not sure which way round these two
+   are on your laptop, so what you see before and after is what we need.
+F. Mic light: press the mic key. Does the light follow?
+G. One more report after all this (step A again).
 
 Tell us what worked and what didn't, and send both report links.
 
