@@ -1,0 +1,244 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+
+namespace MHelper.Hardware
+{
+    /// <summary>
+    /// Direct EC RAM access over the standard ACPI EC ports (0x66 command / status, 0x62 data) through the PawnIO driver
+    /// and its official LpcACPIEC module (embedded, SHA-256 pinned). Used only on the older WMI data-block channel, and
+    /// only for the few bytes no ACPI / WMI method reaches there (WmiV1Profile.MapDirect). Every write is read back.
+    /// Not thread-safe: MsiAcpi serializes every call under its EC gate; this also takes Global\Access_EC, the mutex
+    /// other hardware tools (LibreHardwareMonitor, FanControl, HWiNFO) hold around EC port access.
+    /// </summary>
+    internal sealed class EcDirect : IDisposable
+    {
+        private const string ModuleResource = "MHelper.LpcACPIEC.bin";
+        private const int ModuleSize = 2612;
+        private const string ModuleSha256 = "C38FD116E7AFF4D1FDB0A494E296BE0A6708E5A22FC72F14587442FB7F8F7906";   // PawnIO.Modules 0.2.12
+
+        private const string DevicePathNew = @"\\?\GLOBALROOT\Device\PawnIO";
+        private const string DevicePathOld = @"\\.\PawnIO";
+        private const uint DeviceType = 41394u << 16;
+        private const uint IoctlLoadBinary = DeviceType | (0x821u << 2);
+        private const uint IoctlExecuteFn = DeviceType | (0x841u << 2);
+        private const int FunctionNameBytes = 32;
+
+        private const long PortData = 0x62;
+        private const long PortCmd = 0x66;
+        private const long CmdReadEc = 0x80;
+        private const long CmdWriteEc = 0x81;
+        private const int StatusObf = 0x01;
+        private const int StatusIbf = 0x02;
+        private const int WaitMs = 100;
+        private const int Attempts = 3;
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr sec, uint disposition, uint flags, IntPtr template);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool DeviceIoControl(IntPtr h, uint code, byte[] inBuf, uint inSize, byte[] outBuf, uint outSize, out uint returned, IntPtr overlapped);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr h);
+
+        private IntPtr _dev = IntPtr.Zero;
+        private Mutex _accessEc;
+
+        /// <summary>Why it couldn't open (for the report), null when open.</summary>
+        public string Problem { get; private set; }
+        public bool IsOpen { get { return _dev != IntPtr.Zero; } }
+
+        /// <summary>Test seam (set by reflection from a harness only): EC address -> value (-1 = failed); write ok.</summary>
+        internal static Func<int, int> SimRead = null;
+        internal static Func<int, int, bool> SimWrite = null;
+        private bool _simulated;
+
+        /// <summary>Opens PawnIO + LpcACPIEC. Null + problem text when PawnIO is missing or refuses the module.</summary>
+        public static EcDirect TryOpen(out string problem)
+        {
+            if (SimRead != null && SimWrite != null) { problem = null; return new EcDirect { _simulated = true, _dev = new IntPtr(1) }; }
+            byte[] module = LoadModule(out problem);
+            if (module == null) return null;
+
+            IntPtr h = CreateFile(DevicePathNew, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == IntPtr.Zero || h.ToInt64() == -1) h = CreateFile(DevicePathOld, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == IntPtr.Zero || h.ToInt64() == -1)
+            {
+                problem = "PawnIO is not installed or not running";
+                return null;
+            }
+            uint ret;
+            if (!DeviceIoControl(h, IoctlLoadBinary, module, (uint)module.Length, null, 0, out ret, IntPtr.Zero))
+            {
+                problem = "PawnIO refused LpcACPIEC (Win32 error " + Marshal.GetLastWin32Error() + ")";
+                CloseHandle(h);
+                return null;
+            }
+            var ec = new EcDirect { _dev = h };
+            try { ec._accessEc = new Mutex(false, @"Global\Access_EC"); } catch { ec._accessEc = null; }
+            problem = null;
+            return ec;
+        }
+
+        private static byte[] LoadModule(out string problem)
+        {
+            problem = null;
+            try
+            {
+                using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(ModuleResource))
+                {
+                    if (s == null) { problem = "LpcACPIEC.bin is missing from this build"; return null; }
+                    var buf = new byte[s.Length];
+                    int off = 0;
+                    while (off < buf.Length) { int n = s.Read(buf, off, buf.Length - off); if (n <= 0) break; off += n; }
+                    string sha;
+                    using (var h = SHA256.Create()) sha = BitConverter.ToString(h.ComputeHash(buf)).Replace("-", "");
+                    if (buf.Length != ModuleSize || !string.Equals(sha, ModuleSha256, StringComparison.OrdinalIgnoreCase))
+                    {
+                        problem = "LpcACPIEC.bin does not match the pinned SHA-256";
+                        return null;
+                    }
+                    return buf;
+                }
+            }
+            catch (Exception ex) { problem = "LpcACPIEC.bin could not be read: " + ex.Message; return null; }
+        }
+
+        public byte? Read(byte address)
+        {
+            if (_simulated) { int v = SimRead(address); return v < 0 ? (byte?)null : (byte)v; }
+            if (!IsOpen) return null;
+            return WithAccessEc(delegate
+            {
+                for (int i = 0; i < Attempts; i++)
+                {
+                    int? v = ReadOnce(address);
+                    if (v.HasValue) return (byte?)(byte)v.Value;
+                    Thread.Sleep(5);
+                }
+                return (byte?)null;
+            }, null);
+        }
+
+        /// <summary>Writes one byte and reads it back; retries a failed handshake or a read-back mismatch.</summary>
+        public bool Write(byte address, byte value)
+        {
+            if (_simulated) return SimWrite(address, value) && SimRead(address) == value;
+            if (!IsOpen) return false;
+            return WithAccessEc(delegate
+            {
+                for (int i = 0; i < Attempts; i++)
+                {
+                    if (WriteOnce(address, value))
+                    {
+                        Thread.Sleep(2);
+                        int? back = ReadOnce(address);
+                        if (back.HasValue && back.Value == value) return true;
+                    }
+                    Thread.Sleep(10);
+                }
+                return false;
+            }, false);
+        }
+
+        private T WithAccessEc<T>(Func<T> action, T fail)
+        {
+            bool held = false;
+            try
+            {
+                if (_accessEc != null)
+                {
+                    try { held = _accessEc.WaitOne(1000); }
+                    catch (AbandonedMutexException) { held = true; }
+                    if (!held) return fail;
+                }
+                return action();
+            }
+            catch { return fail; }
+            finally
+            {
+                if (held) { try { _accessEc.ReleaseMutex(); } catch { } }
+            }
+        }
+
+        private int? ReadOnce(byte addr)
+        {
+            if (!WaitStatus(StatusIbf, false)) return null;
+            if (!PortOut(PortCmd, CmdReadEc)) return null;
+            if (!WaitStatus(StatusIbf, false)) return null;
+            if (!PortOut(PortData, addr)) return null;
+            if (!WaitStatus(StatusIbf, false)) return null;
+            if (!WaitStatus(StatusObf, true)) return null;
+            return PortIn(PortData);
+        }
+
+        private bool WriteOnce(byte addr, byte value)
+        {
+            // Don't start while a byte is still waiting for whoever read last (Windows' own EC driver): let it finish.
+            if (!WaitStatus(StatusObf, false)) return false;
+            if (!WaitStatus(StatusIbf, false)) return false;
+            if (!PortOut(PortCmd, CmdWriteEc)) return false;
+            if (!WaitStatus(StatusIbf, false)) return false;
+            if (!PortOut(PortData, addr)) return false;
+            if (!WaitStatus(StatusIbf, false)) return false;
+            if (!PortOut(PortData, value)) return false;
+            return WaitStatus(StatusIbf, false);
+        }
+
+        private bool WaitStatus(int bit, bool set)
+        {
+            Stopwatch sw = Stopwatch.StartNew();
+            do
+            {
+                int? st = PortIn(PortCmd);
+                if (!st.HasValue) return false;
+                if (((st.Value & bit) != 0) == set) return true;
+            } while (sw.ElapsedMilliseconds < WaitMs);
+            return false;
+        }
+
+        private int? PortIn(long port)
+        {
+            var outArgs = new long[1];
+            if (!Execute("ioctl_pio_read", new long[] { port }, outArgs)) return null;
+            return (int)(outArgs[0] & 0xFF);
+        }
+
+        private bool PortOut(long port, long value)
+        {
+            return Execute("ioctl_pio_write", new long[] { port, value & 0xFF }, new long[0]);
+        }
+
+        private bool Execute(string fn, long[] inArgs, long[] outArgs)
+        {
+            if (_dev == IntPtr.Zero) return false;
+            var req = new byte[FunctionNameBytes + inArgs.Length * 8];
+            byte[] nameBytes = Encoding.ASCII.GetBytes(fn);
+            Buffer.BlockCopy(nameBytes, 0, req, 0, Math.Min(FunctionNameBytes - 1, nameBytes.Length));
+            if (inArgs.Length > 0) Buffer.BlockCopy(inArgs, 0, req, FunctionNameBytes, inArgs.Length * 8);
+            byte[] resp = outArgs.Length > 0 ? new byte[outArgs.Length * 8] : null;
+            uint respLen = resp != null ? (uint)resp.Length : 0u;
+            uint returned;
+            if (!DeviceIoControl(_dev, IoctlExecuteFn, req, (uint)req.Length, resp, respLen, out returned, IntPtr.Zero)) return false;
+            if (resp != null)
+            {
+                if (returned < respLen) return false;
+                Buffer.BlockCopy(resp, 0, outArgs, 0, resp.Length);
+            }
+            return true;
+        }
+
+        public void Dispose()
+        {
+            if (_simulated) { _dev = IntPtr.Zero; return; }
+            if (_dev != IntPtr.Zero) { CloseHandle(_dev); _dev = IntPtr.Zero; }
+            if (_accessEc != null) { _accessEc.Dispose(); _accessEc = null; }
+        }
+    }
+}

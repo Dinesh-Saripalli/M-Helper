@@ -180,6 +180,7 @@ namespace MHelper
             }
             else
             {
+                if (acpi.EcDumpSource != null) w.WriteLine("  Addresses: " + acpi.EcDumpSource);
                 Section(w, () => WriteEcDump(w, acpi.DumpEcReadOnly()));
             }
 
