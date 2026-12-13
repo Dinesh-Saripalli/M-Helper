@@ -1,5 +1,9 @@
 # M-Helper changelog (handoff notes; newest on top)
 
+## 2026-12-14 (Release v1.0.26: steps aside for GPU Curve Lab; clearer Intel undervolt message)
+- GPU tuning window: amber 'GPU Curve Lab is controlling this GPU' box, offsets / clock limit / Apply on startup paused while a lab curve is applied or a lab scan runs (lab: github.com/Shadowjump/GpuCurveLab). README + USER_GUIDE explain it.
+- Intel undervolt blocked: names ThrottleStop / Intel XTU when running, else which step failed.
+
 ## 2026-12-13 (Release v1.0.25: Alpha 15 B5EE support through MSI's WMI data blocks)
 - Older MSI BIOS without `MSI_ACPI` (ABBC0F6E): `MsiWmiV1.cs` registers `MHelper_MsiV1Software/Cpu/Vga/System/Ap` for MSI's v1 data blocks (AA/AF/AG/AH/AI) and maps M-Helper's `Reg*` numbers to block indexes. Map `158L` decoded from the Alpha 15 DSDT by field offset (TDBE/TDBF sit at 0xBC/0xBD, names lie): mode = System[7] (0xF2), fan mode = System[9] (0xF4), CPU/GPU temp [1], duty [2], curve temps [5-10] (read only), speeds [11-17] (0x72-78 / 0x8A-90), RPM = AP[3]/[2] CPU (0xCC/CD, unconfirmed) and AP[5]/[4] GPU (0xCA/CB). Write methods checked: plain stores.
 - `MsiAcpi.TryOpen` falls back to it only when `MSI_ACPI` doesn't bind and the EC firmware (Software[6..33] = 0xA0..0xBB) has a profile (`158LEMS1.`) + msi-ec layout G1_2. Writes: only mapped writable slots, mode values from `Layout.ShiftModes` (no Sport), fan mode 0D/1D/8D, speeds <= 100 (`FanSpeedCapPct`; fan window sliders follow it). Sanity gate `ValidateWriteSafetyV1`. Stock Auto table: read at start in Auto, else the dump's (38..85 / 0..85).
