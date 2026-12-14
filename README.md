@@ -127,6 +127,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 | **MSI Crosshair A16 HX D8WGKG** | `MS-15PL` / `15PLIMS1.106` | Ryzen 9 8940HX + RTX 5070 | `v2.8` | ✅ (EC dump verified) | ✅ `MobileHxAm5` | ✅ `1462:1603` | Community verified ([#2](https://github.com/Shadowjump/M-Helper/issues/2)) |
 | **MSI Vector 16 HX AI A2XWHG** | `15M3EMS1.113` | Intel Core Ultra 9 275HX or Ultra 7 255HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Intel PL1/PL2 & Temp | ✅ `1462:1603` | Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1)) |
 | **MSI Crosshair 17 HX AI D2XWGKG** | `MS-17T4` / `17T4EMS1.107` | Intel Core Ultra 9 275HX + RTX 5070 | `v2.8` | ✅ | ✅ Intel PL1/PL2 | ✅ `1462:1603` | Community verified ([#3](https://github.com/Shadowjump/M-Helper/issues/3)) |
+| **MSI Raider GE68HX 13VF** | `MS-15M2` / `15M2IMS1.114` | Intel Core i9-13950HX + RTX 4060 | `v2.8` | ✅ (EC dump & mic LED verified) | ✅ Intel PL1/PL2 | ❌ (`1038:113A` SteelSeries — WIP) | Community verified ([#9](https://github.com/Shadowjump/M-Helper/issues/9)) |
 | **MSI Alpha 15 B5EEK** | `MS-158L` / `158LEMS1.103` | Ryzen 7 5800H + RX 6600M | `v1` data blocks | 🧪 modes, fans, curves (no charge limit / Cooler Boost / Fn-Win) | ❌ | – | New in v1.0.25, community testing |
 
 > [!NOTE]
