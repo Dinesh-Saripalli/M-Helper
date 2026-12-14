@@ -761,5 +761,8 @@
   "No link available.": "Bağlantı yok.",
   "Could not open the browser.": "Tarayıcı açılamadı.",
   "Generic fan curve in use. Your custom curve is kept.": "Genel fan eğrisi kullanılıyor. Özel eğriniz korunuyor.",
-  "Generic fan curve in use (this laptop's own is unknown).": "Genel fan eğrisi kullanılıyor (fabrika eğrisi bilinmiyor)."
+  "Generic fan curve in use (this laptop's own is unknown).": "Genel fan eğrisi kullanılıyor (fabrika eğrisi bilinmiyor).",
+  "Power limit: back to the laptop's own": "Güç sınırı: dizüstünün kendi değerine döndü",
+  "The power limit stays until you switch the performance mode or restart Windows.": "Güç sınırı, performans modunu değiştirene veya Windows'u yeniden başlatana kadar kalır.",
+  "Temp limit: back to {0}C (AMD's maximum)": "Sıcaklık sınırı: {0}C değerine döndü (AMD'nin üst sınırı)"
 }

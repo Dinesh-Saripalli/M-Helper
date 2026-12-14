@@ -1150,7 +1150,14 @@ namespace MHelper
         {
             if (_chkCo == null) return;
 
-            if (!_chkCo.Checked && !_chkTdp.Checked && !_chkTemp.Checked)
+            // A box that was on and is now off: send the normal value back, or the CPU keeps the old one until a restart.
+            RyzenSnapshotSettings before = _settings.GetSnapshot();
+            bool undoCo = before.CoEnabled && !_chkCo.Checked;
+            bool undoTdp = before.TdpEnabled && !_chkTdp.Checked;
+            bool undoTemp = before.TempEnabled && !_chkTemp.Checked;
+            bool anyOn = _chkCo.Checked || _chkTdp.Checked || _chkTemp.Checked;
+
+            if (!anyOn && !undoCo && !undoTdp && !undoTemp)
             {
                 if (!_chkAutoApply.Checked)
                 {
@@ -1174,13 +1181,32 @@ namespace MHelper
                 return;
             }
 
-            RyzenApplyResult res = _settings.ApplyWithCrashGuard(
-                _smu,
-                _chkCo.Checked ? (int?)_sldCo.Value : null,
-                _chkTdp.Checked ? (int?)_sldTdp.Value : null,
-                _chkTemp.Checked ? (int?)_sldTemp.Value : null);
+            int? co = _chkCo.Checked ? (int?)_sldCo.Value : (undoCo ? (int?)0 : null);
+            int? tdp = _chkTdp.Checked ? (int?)_sldTdp.Value : null;
+            int? temp = _chkTemp.Checked ? (int?)_sldTemp.Value : (undoTemp ? (int?)_smu.StockTempC : null);
+            RyzenApplyResult res = co.HasValue || tdp.HasValue || temp.HasValue
+                ? _settings.ApplyWithCrashGuard(_smu, co, tdp, temp)
+                : new RyzenApplyResult { Ok = true, Summary = "" };
 
-            bool enableAuto = _chkAutoApply.Checked && res.Ok;
+            // The power limit has no normal value to send: a mode round trip makes the firmware send its own again.
+            if (undoTdp)
+            {
+                Cursor = Cursors.WaitCursor;
+                bool cycled = false;
+                try { cycled = _acpi != null && _acpi.CyclePerformanceMode(); } catch { }
+                Cursor = Cursors.Default;
+                if (cycled)
+                    res.Summary = (res.Summary + " " + L.T("Power limit: back to the laptop's own")).Trim();
+                else
+                {
+                    res.Ok = false;
+                    res.Summary = (res.Summary + " " + L.T("The power limit stays until you switch the performance mode or restart Windows.")).Trim();
+                }
+            }
+            if (undoTemp && res.Ok)
+                res.Summary = res.Summary.Replace("Temp=" + _smu.StockTempC + "C", L.F("Temp limit: back to {0}C (AMD's maximum)", _smu.StockTempC));
+
+            bool enableAuto = _chkAutoApply.Checked && res.Ok && anyOn;
             if (_chkAutoApply.Checked && !res.Ok)
             {
                 _loading = true;

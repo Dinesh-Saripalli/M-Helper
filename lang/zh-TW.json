@@ -761,5 +761,8 @@
   "No link available.": "沒有可用的連結。",
   "Could not open the browser.": "無法開啟瀏覽器。",
   "Generic fan curve in use. Your custom curve is kept.": "正在使用通用風扇曲線。你的自訂曲線已保留。",
-  "Generic fan curve in use (this laptop's own is unknown).": "正在使用通用風扇曲線（未知本機原廠曲線）。"
+  "Generic fan curve in use (this laptop's own is unknown).": "正在使用通用風扇曲線（未知本機原廠曲線）。",
+  "Power limit: back to the laptop's own": "功耗限制：已恢復為筆電本身的值",
+  "The power limit stays until you switch the performance mode or restart Windows.": "功耗限制會一直保留，直到切換效能模式或重新啟動 Windows。",
+  "Temp limit: back to {0}C (AMD's maximum)": "溫度限制：已恢復為 {0}C（AMD 最高值）"
 }

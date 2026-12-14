@@ -101,6 +101,8 @@ namespace MHelper
         {
             // Only real modes: a skipped / failed read can arrive as 0 or Unknown and would swap profiles back and forth.
             if (now != ShiftMode.Eco && now != ShiftMode.Balanced && now != ShiftMode.Sport && now != ShiftMode.Extreme) return;
+            // A mode round trip to undo a power limit (MsiAcpi.CyclePerformanceMode) is not a real switch.
+            if (DateTime.UtcNow.Ticks < Interlocked.Read(ref MsiAcpi.ModeCycleQuietUntil)) return;
             ShiftMode old = _lastShift;
             _lastShift = now;
             if (old == ShiftMode.Unknown || old == now) return;
@@ -108,18 +110,21 @@ namespace MHelper
             if (!_settings.PerModeEnabled || GameHoldsSettings) return;   // a game profile owns the settings right now
 
             bool fanWasOn = _settings.GetCustomFanSettings().Enabled;
+            RyzenSnapshotSettings was = _settings.GetSnapshot();
             _settings.CaptureModeProfile(old.ToString());
             bool had = _settings.RestoreModeProfile(now.ToString());
             if (!had) _settings.CaptureModeProfile(now.ToString());   // first visit: starts as a copy
             string err;
             _settings.Save(out err);
-            ApplyModeProfileAsync(fanWasOn);
+            ApplyModeProfileAsync(fanWasOn, was);
             // A sub-window showing the old values is now stale: close it so it reopens with this mode's values.
             if (_activeModal is FansPowerForm) { try { _activeModal.Close(); } catch { } }
         }
 
         // Applies the (just restored) fan curve + CPU limits after the firmware has settled into the new mode.
-        private void ApplyModeProfileAsync(bool fanWasOn)
+        // was: the CPU settings of the mode just left. The mode switch itself resets the power limit; CO and the
+        // temperature limit stay, so a box on there and off here sends the normal value.
+        private void ApplyModeProfileAsync(bool fanWasOn, RyzenSnapshotSettings was)
         {
             UiCategorySettings cats = _settings.GetCategories();
             ThreadPool.QueueUserWorkItem(delegate
@@ -154,11 +159,13 @@ namespace MHelper
                         else if (_smu != null && _smu.IsCpuSupported)
                         {
                             RyzenSnapshotSettings r = _settings.GetSnapshot();
-                            if (r.CoEnabled || r.TdpEnabled || r.TempEnabled)
+                            bool undoCo = was != null && was.CoEnabled && !r.CoEnabled;
+                            bool undoTemp = was != null && was.TempEnabled && !r.TempEnabled;
+                            if (r.CoEnabled || r.TdpEnabled || r.TempEnabled || undoCo || undoTemp)
                                 _settings.ApplyWithCrashGuard(_smu,
-                                    r.CoEnabled ? (int?)r.CoAllCore : null,
+                                    r.CoEnabled ? (int?)r.CoAllCore : (undoCo ? (int?)0 : null),
                                     r.TdpEnabled ? (int?)r.TdpWatts : null,
-                                    r.TempEnabled ? (int?)r.TempLimitC : null);
+                                    r.TempEnabled ? (int?)r.TempLimitC : (undoTemp ? (int?)_smu.StockTempC : null));
                         }
                     }
 

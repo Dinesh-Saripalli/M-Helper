@@ -761,5 +761,8 @@
   "No link available.": "Δεν υπάρχει διαθέσιμος σύνδεσμος.",
   "Could not open the browser.": "Δεν ήταν δυνατό το άνοιγμα του προγράμματος περιήγησης.",
   "Generic fan curve in use. Your custom curve is kept.": "Γενική καμπύλη ανεμιστήρων σε χρήση. Η δική σας κρατήθηκε.",
-  "Generic fan curve in use (this laptop's own is unknown).": "Γενική καμπύλη ανεμιστήρων σε χρήση (εργοστασιακή άγνωστη)."
+  "Generic fan curve in use (this laptop's own is unknown).": "Γενική καμπύλη ανεμιστήρων σε χρήση (εργοστασιακή άγνωστη).",
+  "Power limit: back to the laptop's own": "Όριο ισχύος: πίσω στο αρχικό του laptop",
+  "The power limit stays until you switch the performance mode or restart Windows.": "Το όριο ισχύος μένει μέχρι να αλλάξεις λειτουργία απόδοσης ή να κάνεις επανεκκίνηση των Windows.",
+  "Temp limit: back to {0}C (AMD's maximum)": "Όριο θερμοκρασίας: πίσω στους {0}C (μέγιστο της AMD)"
 }

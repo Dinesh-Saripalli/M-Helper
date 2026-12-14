@@ -761,5 +761,8 @@
   "No link available.": "Ссылка недоступна.",
   "Could not open the browser.": "Не удалось открыть браузер.",
   "Generic fan curve in use. Your custom curve is kept.": "Используется общая кривая. Ваша кривая сохранена.",
-  "Generic fan curve in use (this laptop's own is unknown).": "Используется общая кривая (заводская неизвестна)."
+  "Generic fan curve in use (this laptop's own is unknown).": "Используется общая кривая (заводская неизвестна).",
+  "Power limit: back to the laptop's own": "Лимит мощности: снова заводской",
+  "The power limit stays until you switch the performance mode or restart Windows.": "Лимит мощности сохранится, пока вы не смените режим производительности или не перезапустите Windows.",
+  "Temp limit: back to {0}C (AMD's maximum)": "Лимит температуры: снова {0}C (максимум AMD)"
 }

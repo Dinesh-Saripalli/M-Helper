@@ -761,5 +761,8 @@
   "No link available.": "リンクがありません。",
   "Could not open the browser.": "ブラウザーを開けませんでした。",
   "Generic fan curve in use. Your custom curve is kept.": "汎用ファンカーブを使用中です。カスタムカーブは保存されています。",
-  "Generic fan curve in use (this laptop's own is unknown).": "汎用ファンカーブを使用中です（このノートPC本来のカーブは不明）。"
+  "Generic fan curve in use (this laptop's own is unknown).": "汎用ファンカーブを使用中です（このノートPC本来のカーブは不明）。",
+  "Power limit: back to the laptop's own": "電力制限: ノートPC本来の値に戻しました",
+  "The power limit stays until you switch the performance mode or restart Windows.": "電力制限は、パフォーマンスモードを切り替えるか Windows を再起動するまで残ります。",
+  "Temp limit: back to {0}C (AMD's maximum)": "温度制限: {0}C (AMD の最大値) に戻しました"
 }

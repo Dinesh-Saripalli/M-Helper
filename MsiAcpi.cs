@@ -1245,6 +1245,39 @@ namespace MHelper.Hardware
             }, false);
         }
 
+        /// <summary>UTC ticks until which the mode watcher ignores what it reads (CyclePerformanceMode is running).</summary>
+        public static long ModeCycleQuietUntil;
+
+        /// <summary>
+        /// Switches to another performance mode for 1 s and back. The firmware sends its own CPU power limits again on a
+        /// mode change, which undoes a power limit M-Helper set (Vector A18 HX A9WHG: 20 W back to stock after a
+        /// Balanced round trip; writing the same mode again does nothing). The mode watcher is told to look away meanwhile,
+        /// so the round trip doesn't swap the per-mode settings. Blocks ~1.2 s.
+        /// </summary>
+        public bool CyclePerformanceMode()
+        {
+            if (!CanWrite) return false;
+            byte? raw = ReadEc(RegShiftMode);
+            if (!raw.HasValue) return false;
+            ShiftMode now = (ShiftMode)raw.Value;
+            if (now != ShiftMode.Eco && now != ShiftMode.Balanced && now != ShiftMode.Sport && now != ShiftMode.Extreme) return false;
+            ShiftMode away = now == ShiftMode.Balanced ? ShiftMode.Extreme : ShiftMode.Balanced;
+            Interlocked.Exchange(ref ModeCycleQuietUntil, DateTime.UtcNow.AddSeconds(10).Ticks);
+            try
+            {
+                if (!SetShiftMode(away)) { SetShiftMode(now); return false; }
+                Thread.Sleep(1000);
+                bool back = SetShiftMode(now);
+                if (!back) { Thread.Sleep(200); back = SetShiftMode(now); }
+                return back;
+            }
+            finally
+            {
+                // a read queued during the round trip can still arrive: keep the watcher quiet one poll longer
+                Interlocked.Exchange(ref ModeCycleQuietUntil, DateTime.UtcNow.AddSeconds(4).Ticks);
+            }
+        }
+
         /// <summary>
         /// Clears Cooler Boost, writes the speed tables, then switches to Auto/Silent. Tables: cpuSpeeds/gpuSpeeds if given
         /// (read from this EC earlier, written as-is), else this laptop's own Auto tables (captured now or saved on an

@@ -224,7 +224,7 @@ namespace MHelper
                     }
                 }
                 catch { }
-                ApplyModeProfileAsync(fanWasOn);   // fan curve + enabled CPU limits / UV / CO after the mode settles (~1.5 s)
+                ApplyModeProfileAsync(fanWasOn, null);   // fan curve + enabled CPU limits / UV / CO after the mode settles (~1.5 s)
 
                 Thread.Sleep(3500);
               }
@@ -300,7 +300,7 @@ namespace MHelper
         private void OnResumeGame()
         {
             if (_game == null || !_game.GameActive) return;
-            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2000); ApplyModeProfileAsync(false); });
+            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2000); ApplyModeProfileAsync(false, null); });
         }
     }
 }

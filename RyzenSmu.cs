@@ -556,6 +556,13 @@ namespace MHelper.Hardware
             }
         }
 
+        /// <summary>
+        /// AMD's maximum operating temperature (Tjmax): 100 C on the mobile HX parts, 95 C on desktop AM5. Unticking the
+        /// temperature limit sends this, since the limit otherwise stays until a restart: a mode switch doesn't reset it and
+        /// the firmware's own value can't be read (the SMN HTC register doesn't show it).
+        /// </summary>
+        public int StockTempC { get { return _cpuKind == RyzenCpuKind.DesktopAm5 ? 95 : 100; } }
+
         public RyzenApplyResult ApplyTuning(int? coAllCore, int? tdpWatts, int? tempLimitC)
         {
             lock (_sync)
@@ -567,7 +574,7 @@ namespace MHelper.Hardware
                     return new RyzenApplyResult { Ok = false, Summary = L.F("Curve Optimizer must be between {0} and {1}.", MinCo, MaxCo) };
                 if (tdpWatts.HasValue && (tdpWatts.Value < MinTdpW || tdpWatts.Value > MaxTdpW))
                     return new RyzenApplyResult { Ok = false, Summary = L.F("TDP limit must be between {0}W and {1}W.", MinTdpW, MaxTdpW) };
-                if (tempLimitC.HasValue && (tempLimitC.Value < MinTempC || tempLimitC.Value > MaxTempC))
+                if (tempLimitC.HasValue && (tempLimitC.Value < MinTempC || tempLimitC.Value > MaxTempC) && tempLimitC.Value != StockTempC)
                     return new RyzenApplyResult { Ok = false, Summary = L.F("Temperature limit must be between {0}C and {1}C.", MinTempC, MaxTempC) };
 
                 string err;

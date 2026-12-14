@@ -761,5 +761,8 @@
   "No link available.": "No hay enlace disponible.",
   "Could not open the browser.": "No se pudo abrir el navegador.",
   "Generic fan curve in use. Your custom curve is kept.": "Curva genérica en uso. Tu curva se conserva.",
-  "Generic fan curve in use (this laptop's own is unknown).": "Curva genérica en uso (la de fábrica es desconocida)."
+  "Generic fan curve in use (this laptop's own is unknown).": "Curva genérica en uso (la de fábrica es desconocida).",
+  "Power limit: back to the laptop's own": "Límite de potencia: vuelve al del portátil",
+  "The power limit stays until you switch the performance mode or restart Windows.": "El límite de potencia se mantiene hasta que cambies el modo de rendimiento o reinicies Windows.",
+  "Temp limit: back to {0}C (AMD's maximum)": "Límite de temperatura: vuelve a {0}C (máximo de AMD)"
 }

@@ -761,5 +761,8 @@
   "No link available.": "링크가 없습니다.",
   "Could not open the browser.": "브라우저를 열 수 없습니다.",
   "Generic fan curve in use. Your custom curve is kept.": "일반 팬 곡선 사용 중. 사용자 곡선은 저장되어 있습니다.",
-  "Generic fan curve in use (this laptop's own is unknown).": "일반 팬 곡선 사용 중(이 노트북 고유 곡선은 알 수 없음)."
+  "Generic fan curve in use (this laptop's own is unknown).": "일반 팬 곡선 사용 중(이 노트북 고유 곡선은 알 수 없음).",
+  "Power limit: back to the laptop's own": "전력 제한: 노트북 기본값으로 복원",
+  "The power limit stays until you switch the performance mode or restart Windows.": "전력 제한은 성능 모드를 바꾸거나 Windows를 다시 시작할 때까지 유지됩니다.",
+  "Temp limit: back to {0}C (AMD's maximum)": "온도 제한: {0}C (AMD 최대값)로 복원"
 }
