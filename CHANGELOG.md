@@ -1,5 +1,10 @@
 # M-Helper changelog (handoff notes; newest on top)
 
+## 2026-12-14 (Release v1.0.28: unticking a Ryzen limit removes it)
+- `FansPowerForm.ApplyRyzenTuning`: a box on in the saved settings and off now sends the normal value: CO 0, temp `RyzenSmuController.StockTempC` (AMD Tjmax: 100 C mobile HX, 95 C desktop AM5; allowed past the 95 C slider bound), power limit via `MsiAcpi.CyclePerformanceMode` (other mode 1 s and back; firmware re-sends its own limits; same mode again does nothing). Also when all boxes are off.
+- Mode watcher ignores the round trip (`MsiAcpi.ModeCycleQuietUntil`); per-mode switch undoes CO / temp the mode left on.
+- Tested on the A18 (9955HX) with the new code: temp 75 -> 80 C under a 1-core load after the restore; 20 W -> ~35 W after the round trip, mode back on Extreme. Not tested: the UI click path on other Ryzen laptops; Intel has the same hole (not touched).
+
 ## 2026-12-14 (Release v1.0.27: a fixed fan speed no longer replaces the drawn curve; clearer generic-curve message)
 - `AppSettings`: drawn curve in its own ini slot `CustomFanCurveCpu/Gpu` (`TryGetDrawnFanCurve`), kept through a fixed speed / Auto / Silent, in per-mode and Game profiles; an older ini's drawn `CustomFan*` is moved there before a fixed speed replaces it. Curve editor always shows it.
 - "Restart the laptop to get its own fan curve back" -> `FansPowerForm.GenericAutoCurveNote` ("Generic fan curve in use ..."), main window after Auto / Silent only; 13 languages.
