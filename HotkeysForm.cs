@@ -344,6 +344,7 @@ namespace MHelper
             if (IsDisposed) return;
             HotkeyAction act;
             bool known = _map.TryGetValue(id, out act);
+            if (!known && id == HotkeyCatalog.FnAlone) return;   // comes before every Fn combination: "Add a key" must wait for the real one
             _lblLast.Text = known
                 ? L.F("Last key: {0} ({1}) → {2}", HotkeyCatalog.KeyLabel(id), id, HotkeyCatalog.ActionLabel(act))
                 : L.F("Last key: {0} ({1}) → not set", HotkeyCatalog.KeyLabel(id), id);

@@ -58,6 +58,11 @@ namespace MHelper
         public static Dictionary<string, HotkeyAction> Defaults()
         {
             var d = new Dictionary<string, HotkeyAction>(StringComparer.Ordinal);
+            if (IsGf63Thin11())
+            {
+                d["E00A"] = HotkeyAction.CyclePerformanceMode;   // the G key; this keyboard has none of the keys below
+                return d;
+            }
             d["E071"] = HotkeyAction.MicMute;
             d["E03D"] = HotkeyAction.ShowFanMode;      // the laptop itself toggles Auto / Cooler Boost
             d["E011"] = HotkeyAction.CyclePerformanceMode;   // MSI Center key: Eco -> Balanced -> Extreme
@@ -67,6 +72,20 @@ namespace MHelper
             return d;
         }
 
+        /// <summary>The Fn key by itself, on laptops that send it as a key of its own before every Fn combination (GF63 Thin 11SC).</summary>
+        public const string FnAlone = "075";
+
+        // Key codes measured on this board only (GF63 Thin 11SC, MSI Center stopped).
+        private static bool IsGf63Thin11()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"))
+                    return k != null && string.Equals(k.GetValue("BaseBoardProduct") as string, "MS-16R6", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
         public static string KeyLabel(string id)
         {
             switch (id)
@@ -74,6 +93,7 @@ namespace MHelper
                 case "E071": return L.T("Mic key");
                 case "E03D": return L.T("Fan key (Fn + Up)");
                 case "E011": return L.T("MSI Center key");
+                case "E00A": return L.T("MSI Center key") + " (Fn + F7)";
                 case "E057": return L.T("Bluetooth key");
                 case "E026": return L.T("Screen key (Fn + Right)");
                 case "E073": return L.T("Crosshair key (Fn + Down)");
