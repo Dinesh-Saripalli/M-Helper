@@ -1,3 +1,10 @@
+## 2026-12-26 (Release v1.0.59: Check fans with stopped fans, GF63 Thin 11SC tested)
+- **Check fans** when the CPU fan is stopped: both fans now spin up at 20 % first, then the check measures. Before, a stopped CPU fan starting up looked like it followed the GPU fan, so laptops with separate fans could get "linked" and only one slider. Takes up to 35 s in that case. A wrong result saved earlier stays until **Check again**.
+- The Check fans result in Fans + Power has room for two lines; the longer ones were cut off.
+- **GF63 Thin 11SC** (board MS-16R6) in the tested laptops. Its G key (`Fn + F7`, code `E00A`) switches performance mode by default; only on this board.
+- **Hotkeys:** "Add a key" ignores Fn by itself (`075`), which the GF63 sends before every Fn combination.
+- Tested on a GF63 Thin 11SC: Check fans with the fan spinning and stopped, the G key, performance modes, fans, charge limit, Intel PL1/PL2, sleep (S3). Separate fans: simulated only. NOT tested: "Add a key" with this change, a restart and the in-game overlay on the GF63.
+
 ## 2026-12-26 (Release v1.0.58: Check fans works on laptops with one fan)
 - **Check fans** (#28): when the GPU fan stays at 0 RPM for the whole check while the CPU fan runs, the result is now "Only one fan reports a speed, so one slider controls it", saved like the other results. Fans + Power then hides the "GPU Fan: 0 RPM" text. Before, the check asked to try again every time.
 - Tested with a simulated laptop (one fan, linked, separate, a fan that doesn't start, one bad reading). NOT tested: a real laptop with one fan.
