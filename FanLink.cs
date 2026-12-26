@@ -10,7 +10,7 @@ namespace MHelper
     /// Whether the firmware drives the CPU and GPU fans separately (two sliders) or ties them together (one slider).
     /// Some MSI laptops (shared heatpipes, e.g. Vector A18 HX) make both fans follow the higher of the two settings;
     /// others (e.g. Vector 16 HX) run each fan on its own. Nothing in the EC map tells them apart, so M-Helper checks:
-    /// CPU fan low + GPU fan high for ~15 s. If the CPU fan speeds up with the GPU fan, they are linked.
+    /// CPU fan low + GPU fan high for ~15 s (a stopped CPU fan is spun up first). If the CPU fan speeds up with the GPU fan, they are linked.
     /// A GPU fan that stays at 0 RPM while the CPU fan runs: one shared fan (e.g. Cyborg 15 B13WGKG), one slider.
     /// Result is saved per EC firmware: Fan.Link=Linked|Separate|Single, Fan.LinkFw=&lt;EC firmware&gt;.
     /// </summary>
@@ -22,6 +22,7 @@ namespace MHelper
         public const string KeyCurveLock = "Fan.CurveLock";   // separate fans: GPU curve = CPU curve
         public const string KeyFollowHotter = "Fan.FollowHotter";
         public const int CheckSeconds = 15;
+        private const int SpinUpSeconds = 20;   // longest wait for a stopped CPU fan to settle at the low test speed
         public const string KeyLinkTried = "Fan.LinkTried";
 
         /// <summary>True while the check runs: nothing else may write the fan tables.</summary>
@@ -102,7 +103,21 @@ namespace MHelper
             try
             {
                 if (testStarts != null) testStarts((int)mode + ";" + Join(before.CpuSpeeds) + ";" + Join(before.GpuSpeeds));
-                FanApplyResult r = acpi.ApplyCustomFanSpeeds(Flat(20), Flat(100));
+                FanApplyResult r;
+                if (c0 < 500)
+                {
+                    // Stopped CPU fan: 0 -> ~1800 rpm at 20 % would count as following the GPU fan ("linked").
+                    // Spin both up at 20 % first and measure from there.
+                    r = acpi.ApplyCustomFanSpeeds(Flat(20), Flat(20));
+                    if (!r.Ok) { message = r.Message; return FanLinkState.Unknown; }
+                    if (!WaitForCpuFan(acpi, secondsLeft, out c0, out g0))
+                    {
+                        message = L.T("The fans changed during the check (Cooler Boost or a mode switch). Check again.");
+                        return FanLinkState.Unknown;
+                    }
+                    c1 = c0; g1 = g0; gSeen = Math.Max(gSeen, g0);
+                }
+                r = acpi.ApplyCustomFanSpeeds(Flat(20), Flat(100));
                 if (!r.Ok) { message = r.Message; return FanLinkState.Unknown; }
                 for (int s = CheckSeconds; s > 0; s--)
                 {
@@ -151,6 +166,32 @@ namespace MHelper
             return st;
         }
 
+        /// <summary>
+        /// Waits until the CPU fan holds its speed (two seconds in a row within 60 rpm), at most SpinUpSeconds. A fan that is
+        /// still at 0 after 8 s does not turn at this speed: go on, it then only moves if it follows the GPU fan.
+        /// False = no usable reading, or Cooler Boost / a mode switch came in between.
+        /// </summary>
+        private static bool WaitForCpuFan(MsiAcpi acpi, Action<int> secondsLeft, out int cpuRpm, out int gpuRpm)
+        {
+            cpuRpm = gpuRpm = 0;
+            int last = -1, steady = 0;
+            bool read = false;
+            for (int s = 1; s <= SpinUpSeconds; s++)
+            {
+                if (secondsLeft != null) { try { secondsLeft(CheckSeconds + SpinUpSeconds + 1 - s); } catch { } }
+                Thread.Sleep(1000);
+                int c, g, d; FanMode m; bool cb;
+                read = acpi.TryReadFanLiveState(out c, out g, out d, out m, out cb);
+                if (!read) { steady = 0; last = -1; continue; }
+                if (cb || m != FanMode.Advanced) return false;
+                cpuRpm = c; gpuRpm = g;
+                steady = c >= 500 && last >= 500 && Math.Abs(c - last) <= 60 ? steady + 1 : 0;
+                last = c;
+                if (steady >= 2 || (s >= 8 && c == 0)) break;
+            }
+            return read;
+        }
+
         /// <summary>Fan mode and tables from before a running check ("mode;7 CPU speeds;7 GPU speeds"); removed when it ends.</summary>
         public const string KeyCheckBefore = "Fan.CheckBefore";
 
@@ -182,10 +223,17 @@ namespace MHelper
             byte? now = acpi.ReadEc(MsiAcpi.RegFanMode);
             FanTables t;
             if (!now.HasValue || now.Value != (byte)FanMode.Advanced || !acpi.TryReadFanTables(out t)) return true;
-            int[] testCpu = acpi.FanSpeedsAsWritten(Flat(20)), testGpu = acpi.FanSpeedsAsWritten(Flat(100));
-            for (int i = 0; i < 7; i++) if (t.CpuSpeeds[i] != testCpu[i] || t.GpuSpeeds[i] != testGpu[i]) return true;
+            // The GPU fan is at 20 % while a stopped CPU fan spins up, then at 100 %.
+            int[] low = acpi.FanSpeedsAsWritten(Flat(20)), high = acpi.FanSpeedsAsWritten(Flat(100));
+            if (!Same(t.CpuSpeeds, low) || (!Same(t.GpuSpeeds, high) && !Same(t.GpuSpeeds, low))) return true;
             if (mode == (int)FanMode.Advanced) return acpi.ApplyCustomFanSpeeds(cpu, gpu).Ok;
             return acpi.RestoreAutoFanMode(mode == (int)FanMode.Silent ? FanMode.Silent : FanMode.Auto, cpu, gpu);
+        }
+
+        private static bool Same(int[] a, int[] b)
+        {
+            for (int i = 0; i < 7; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         public static int[] Flat(int v)
