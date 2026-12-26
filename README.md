@@ -131,6 +131,7 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 | Model | Board / EC FW | CPU & GPU | WMI | EC / Fans / MUX | CPU Tuning | Keyboard RGB | Status |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **MSI Vector A18 HX A9WHG** | `MS-182L` / `182LIMS1.111` | Ryzen 9 9955HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Fire Range | ✅ `0DB0:1605` | Primary test machine |
+| **MSI GF63 Thin 11SC** | `MS-16R6` / `16R6EMS1.107` | Intel Core i5-11400H + GTX 1650 Max-Q | `v2.8` | ✅ modes, fans (one fan reports a speed), curves, Cooler Boost, charge limit, Fn/Win swap, webcam; no GPU switching (not supported by the laptop) | 🧪 Intel limits not tried yet | ✅ single-colour backlight (`EC 0xD3`, 4 levels) | Second test machine |
 | **MSI Crosshair A16 HX D8WGKG** | `MS-15PL` / `15PLIMS1.106` | Ryzen 9 8940HX + RTX 5070 | `v2.8` | ✅ (EC dump verified) | ✅ `MobileHxAm5` (TDP held by the limit watch, v1.0.30) | ✅ `1462:1603` | Community testing ([#2](https://github.com/Shadowjump/M-Helper/issues/2)) |
 | **MSI Vector A16 HX A8WHG** | not reported | Ryzen 9 8940HX | – | – | 🧪 max CPU clock limit works; Ryzen tuning not reported | – | Community testing ([#23](https://github.com/Shadowjump/M-Helper/issues/23)) |
 | **MSI Vector 16 HX AI A2XWHG** | `MS-15M3` / `15M3EMS1.113` | Intel Core Ultra 9 275HX or Ultra 7 255HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Intel PL1/PL2, Temp & undervolt (may need VBS off) | ✅ `1462:1603` | Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1)) |
@@ -282,6 +283,6 @@ M-Helper is open source and contributions are very welcome:
 
 > **Disclaimer:** M-Helper is an independent, unofficial open-source project and is **not** affiliated with or endorsed by MSI (Micro-Star International), AMD or Intel. Modifying Embedded Controller registers, UEFI MUX variables, fan curves, or CPU Curve Optimizer / power limits carries inherent hardware stability risks. Use at your own risk.
 >
-> This is a personal hobby project that I'm sharing in case it helps others. It is provided **"as is", without warranty of any kind**, and its main test machine is one MSI Vector A18 HX A9WHG; other laptops are tested by their owners, only as far as the table above says. **I am not responsible or liable for any damage, data loss, instability, crashes, bricked firmware, hardware failure, or voided warranty** that results from using, installing, or modifying this software. By using it, you accept full responsibility for your own device.
+> This is a personal hobby project that I'm sharing in case it helps others. It is provided **"as is", without warranty of any kind**, and its test machines are one MSI Vector A18 HX A9WHG and one MSI GF63 Thin 11SC; other laptops are tested by their owners, only as far as the table above says. **I am not responsible or liable for any damage, data loss, instability, crashes, bricked firmware, hardware failure, or voided warranty** that results from using, installing, or modifying this software. By using it, you accept full responsibility for your own device.
 
 Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.

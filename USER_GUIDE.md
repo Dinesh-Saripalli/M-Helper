@@ -3,7 +3,7 @@
 Welcome to **M-Helper** — a tiny, fast tray app that lets you control your MSI laptop's performance, fans, battery limit, graphics mode, keyboard lighting, and CPU tuning (AMD Ryzen or Intel) without keeping heavy MSI Center background services running.
 
 > [!NOTE]
-> **Tested hardware:** M-Helper has currently only been tested on the **MSI Vector A18 HX A9W (A9WHG)** on Windows 11. Other MSI laptops are welcome to test it — built-in safety checks automatically lock any setting that doesn't match your laptop cleanly, and bug reports or Pull Requests are always welcome!
+> **Tested hardware:** M-Helper is tested on the **MSI Vector A18 HX A9W (A9WHG)** and the **MSI GF63 Thin 11SC** on Windows 11; the README lists the laptops other people have tested. Other MSI laptops are welcome to test it — built-in safety checks automatically lock any setting that doesn't match your laptop cleanly, and bug reports or Pull Requests are always welcome!
 
 ---
 

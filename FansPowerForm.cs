@@ -933,8 +933,8 @@ namespace MHelper
                     Text = "",
                     Font = UiFonts.Regular80,
                     ForeColor = fanTableOk ? TextMuted : AccentAmber,
-                    Location = new Point(cpad, S(224)),
-                    Size = new Size(w - cpad * 2, S(24)),
+                    Location = new Point(cpad, S(223)),
+                    Size = new Size(w - cpad * 2, S(33)),   // two lines: the fan check result needs both in every language
                     UseMnemonic = false
                 };
 
