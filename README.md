@@ -128,29 +128,58 @@ M-Helper follows your Windows display language. To pick another one, open `⚙ S
 
 ## Tested Hardware & Compatibility
 
-| Model | Board / EC FW | CPU & GPU | WMI | EC / Fans / MUX | CPU Tuning | Keyboard RGB | Status |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **MSI Vector A18 HX A9WHG** | `MS-182L` / `182LIMS1.111` | Ryzen 9 9955HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Fire Range | ✅ `0DB0:1605` | Primary test machine |
-| **MSI GF63 Thin 11SC** | `MS-16R6` / `16R6EMS1.107` | Intel Core i5-11400H + GTX 1650 Max-Q | `v2.8` | ✅ modes, fans (one fan reports a speed), curves, Cooler Boost, charge limit, Fn/Win swap, webcam, G key (`Fn + F7`), settings back after sleep; no GPU switching (not supported by the laptop) | ✅ Intel PL1/PL2; temperature limit locked by the BIOS, undervolt blocked | ✅ single-colour backlight (`EC 0xD3`, 4 levels) | Second test machine |
-| **MSI Crosshair A16 HX D8WGKG** | `MS-15PL` / `15PLIMS1.106` | Ryzen 9 8940HX + RTX 5070 | `v2.8` | ✅ (EC dump verified) | ✅ `MobileHxAm5` (TDP held by the limit watch, v1.0.30) | ✅ `1462:1603` | Community testing ([#2](https://github.com/Shadowjump/M-Helper/issues/2)) |
-| **MSI Vector A16 HX A8WHG** | not reported | Ryzen 9 8940HX | – | – | 🧪 max CPU clock limit works; Ryzen tuning not reported | – | Community testing ([#23](https://github.com/Shadowjump/M-Helper/issues/23)) |
-| **MSI Vector 16 HX AI A2XWHG** | `MS-15M3` / `15M3EMS1.113` | Intel Core Ultra 9 275HX or Ultra 7 255HX + RTX 5070 Ti | `v2.8` | ✅ | ✅ Intel PL1/PL2, Temp & undervolt (may need VBS off) | ✅ `1462:1603` | Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1)) |
-| **MSI Crosshair 17 HX AI D2XWGKG** | `MS-17T4` / `17T4EMS1.107` | Intel Core Ultra 9 275HX + RTX 5070 | `v2.8` | ✅ | ✅ Intel PL1/PL2 | ✅ `1462:1603` | Community verified ([#3](https://github.com/Shadowjump/M-Helper/issues/3)) |
-| **MSI Stealth A16 AI+ A3XWIG** | `MS-15FL` / `15FLIMS1.107` | Ryzen AI 9 HX 370 + RTX 5080 | `v2` | ✅ | ✅ `StrixPoint` (TDP held by the limit watch, v1.0.46) | ✅ `1038:1122` (SteelSeries) | Community verified ([#4](https://github.com/Shadowjump/M-Helper/issues/4)) |
-| **MSI Raider 18 HX A14VIG** | `MS-1822` / `1822EMS1.312` | Intel Core i9-14900HX + RTX 4090 | `v2` | 🧪 EC, fans and MUX read, not confirmed in use | 🧪 Intel PL1/PL2 | ✅ `1038:1122` (SteelSeries) | Community verified ([#6](https://github.com/Shadowjump/M-Helper/issues/6)) |
-| **MSI Titan 18 HX Dragon Edition Draco Epic A2WJ** | `MS-1824` / `1824EMS1.509` | Intel Core Ultra 9 290HX Plus + RTX 5090 | `v2.8` | 🧪 EC, fans and MUX read, not confirmed in use | 🧪 Intel limits read, not tried | ✅ `1038:1122` (SteelSeries, `Static` only) + touchpad light `1038:1169` | Community verified: keyboard and touchpad light ([#4](https://github.com/Shadowjump/M-Helper/issues/4)) |
-| **MSI Titan 18 HX AI A2XWJG** | `MS-1824` / `1824EMS1.108` | Intel Core Ultra 9 285HX + RTX 5090 | `v2` | 🧪 EC and MUX read, nothing tried yet | 🧪 not tried | 🧪 SteelSeries `1038:1122` (`Static` since v1.0.29, not tried on this model yet) | Hardware report only (Reddit) |
-| **MSI Stealth 16 AI A2HWFG** | `MS-15F5` / `15F5EMS1.103` | Intel Core Ultra 9 285H + RTX 5060 | `v2` | 🧪 EC and MUX read, nothing tried yet | 🧪 not tried | 🧪 SteelSeries `1038:1122` (`Static` since v1.0.29, not tried on this model yet) | Hardware report only (Reddit) |
-| **MSI Vector 16 HX AI A2XWIG** | `MS-15M3` / `15M3EMS1.113` | Intel Core Ultra 9 275HX + RTX 5080 | `v2.8` | ✅ | 🧪 Intel controls unlocked (undervolt not landing yet) | ✅ `1462:1603` | Community tested (Reddit) |
-| **MSI Thin 15 B13VF** | `MS-16R8` / `16R8IMS2.117` | Intel Core i5-13420H + RTX 4060 | `v2.8` | ✅ fans, Fn keys, mic key | ✅ Intel PL1/PL2 | – | Community verified (Reddit) |
-| **MSI Katana GF66 12UG** | `MS-1583` / `1583EMS1.111` | Intel Core i7-12700H + RTX 3070 | `v2.8` | ✅ fan curves (up to 150%); no GPU switching (not supported by the laptop) | – | ✅ single-colour backlight (`EC 0xD3`, 4 levels) | Community verified: keyboard light, portable mode, fan curves ([#16](https://github.com/Shadowjump/M-Helper/issues/16), [#17](https://github.com/Shadowjump/M-Helper/issues/17), [#18](https://github.com/Shadowjump/M-Helper/issues/18), [#19](https://github.com/Shadowjump/M-Helper/issues/19)) |
-| **MSI Katana 15 HX B14WFK** | `MS-1587` / `1587EMS1.106` | Intel Core i7-14650HX + RTX 5060 | `v2.8` | ✅ fans, modes, charge limit, MUX (since v1.0.43) | 🧪 Intel limits read, not tried | 🧪 `1462:1601` detected, not confirmed | Community verified ([#22](https://github.com/Shadowjump/M-Helper/issues/22)) |
-| **MSI Prestige 16 AI+ C3MTG** (OLED) | `MS-2622` / `2622EMS1.112` | Intel Core Ultra X7 358H, Intel Arc (no NVIDIA GPU) | `v2` | 🧪 detection, Fn/Win swap, OLED pixel shift | – | – | Community tested (Reddit) |
-| **MSI Raider 16 Max HX B2WI** (OLED) | `MS-2651` / `2651EMS1.111` | Intel Core Ultra 9 290HX Plus + RTX 5080 | `v2` | 🧪 Fn/Win swap works; EC, fans and MUX read | 🧪 Intel limits read, not tried | ❌ SteelSeries `1038:2062` not supported yet ([#13](https://github.com/Shadowjump/M-Helper/issues/13)) | Community testing (Reddit) |
-| **MSI Raider GE68HX 13VF** | `MS-15M2` / `15M2IMS1.114` | Intel Core i9-13950HX + RTX 4060 | `v2.8` | ✅ (EC dump & mic LED verified) | ✅ Intel PL1/PL2 | ✅ `1038:113A` (SteelSeries) + front lightbar `1038:114B` | Community verified ([#9](https://github.com/Shadowjump/M-Helper/issues/9), [#12](https://github.com/Shadowjump/M-Helper/pull/12)) |
-| **MSI Alpha 17 C7VG** | `MS-17KK` / `17KKIMS1.115` | Ryzen 9 7945HX or Ryzen 7 7840HX + RTX 4070 | `v2` | 🧪 EC and fans read; GPU mode shown, MUX switching not unlocked yet | 🧪 Ryzen 9 7945HX detected, not tried | 🧪 SteelSeries `1038:113A` (supported since v1.0.37, not tried on this model yet) | Community testing ([#8](https://github.com/Shadowjump/M-Helper/issues/8)) |
-| **MSI GF65 Thin 9SEXR** | `MS-16W1` | Intel Core i7-9750H + RTX 2060 | no `v2` | ❌ not supported yet: this older generation needs its own code | 🧪 not tried | – | Hardware report only (Reddit) |
-| **MSI Alpha 15 B5EEK** | `MS-158L` / `158LEMS1.103` | Ryzen 7 5800H + RX 6600M | `v1` data blocks | ✅ modes, fans, curves, Cooler Boost, charge limit, Fn/Win swap, mic LED | ❌ | ✅ `1462:1562` (one zone) | Community verified (Reddit), since v1.0.25 (all EC features since v1.0.36) |
+✅ works · 🧪 not fully tested yet · ❌ not supported yet · – nothing reported or not available
+
+| Laptop | CPU / GPU | Modes & fans | CPU tuning | Keyboard light | Tested by |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Vector A18 HX A9WHG** | Ryzen 9 9955HX<br>RTX 5070 Ti | ✅ | ✅ | ✅ | Owner |
+| **GF63 Thin 11SC** | i5-11400H<br>GTX 1650 Max-Q | ✅ | ✅ | ✅ | Owner |
+| **Crosshair A16 HX D8WGKG** | Ryzen 9 8940HX<br>RTX 5070 | ✅ | ✅ | ✅ | [#2](https://github.com/Shadowjump/M-Helper/issues/2) |
+| **Vector A16 HX A8WHG** | Ryzen 9 8940HX | – | 🧪 | – | [#23](https://github.com/Shadowjump/M-Helper/issues/23) |
+| **Vector 16 HX AI A2XWHG** | Ultra 9 275HX /<br>Ultra 7 255HX<br>RTX 5070 Ti | ✅ | ✅ | ✅ | [#1](https://github.com/Shadowjump/M-Helper/issues/1) |
+| **Crosshair 17 HX AI D2XWGKG** | Ultra 9 275HX<br>RTX 5070 | ✅ | ✅ | ✅ | [#3](https://github.com/Shadowjump/M-Helper/issues/3) |
+| **Stealth A16 AI+ A3XWIG** | Ryzen AI 9 HX 370<br>RTX 5080 | ✅ | ✅ | ✅ | [#4](https://github.com/Shadowjump/M-Helper/issues/4) |
+| **Raider 18 HX A14VIG** | i9-14900HX<br>RTX 4090 | 🧪 | 🧪 | ✅ | [#6](https://github.com/Shadowjump/M-Helper/issues/6) |
+| **Titan 18 HX Dragon Edition Draco Epic A2WJ** | Ultra 9 290HX Plus<br>RTX 5090 | 🧪 | 🧪 | ✅ | [#4](https://github.com/Shadowjump/M-Helper/issues/4) |
+| **Titan 18 HX AI A2XWJG** | Ultra 9 285HX<br>RTX 5090 | 🧪 | 🧪 | 🧪 | Reddit |
+| **Stealth 16 AI A2HWFG** | Ultra 9 285H<br>RTX 5060 | 🧪 | 🧪 | 🧪 | Reddit |
+| **Vector 16 HX AI A2XWIG** | Ultra 9 275HX<br>RTX 5080 | ✅ | 🧪 | ✅ | Reddit |
+| **Thin 15 B13VF** | i5-13420H<br>RTX 4060 | ✅ | ✅ | – | Reddit |
+| **Katana GF66 12UG** | i7-12700H<br>RTX 3070 | ✅ | – | ✅ | [#16](https://github.com/Shadowjump/M-Helper/issues/16), [#17](https://github.com/Shadowjump/M-Helper/issues/17) |
+| **Katana 15 HX B14WFK** | i7-14650HX<br>RTX 5060 | ✅ | 🧪 | 🧪 | [#22](https://github.com/Shadowjump/M-Helper/issues/22) |
+| **Prestige 16 AI+ C3MTG** (OLED) | Ultra X7 358H<br>Intel Arc | 🧪 | – | – | Reddit |
+| **Raider 16 Max HX B2WI** (OLED) | Ultra 9 290HX Plus<br>RTX 5080 | 🧪 | 🧪 | ❌ | Reddit |
+| **Raider GE68HX 13VF** | i9-13950HX<br>RTX 4060 | ✅ | ✅ | ✅ | [#9](https://github.com/Shadowjump/M-Helper/issues/9), [#12](https://github.com/Shadowjump/M-Helper/pull/12) |
+| **Alpha 17 C7VG** | Ryzen 9 7945HX /<br>Ryzen 7 7840HX<br>RTX 4070 | 🧪 | 🧪 | 🧪 | [#8](https://github.com/Shadowjump/M-Helper/issues/8) |
+| **GF65 Thin 9SEXR** | i7-9750H<br>RTX 2060 | ❌ | 🧪 | – | Reddit |
+| **Alpha 15 B5EEK** | Ryzen 7 5800H<br>RX 6600M | ✅ | ❌ | ✅ | Reddit |
+
+<details>
+<summary><b>Details per laptop</b> (board, firmware, what was tested)</summary>
+
+- **Vector A18 HX A9WHG**<br>`MS-182L` / `182LIMS1.111`, WMI `v2.8`<br>EC / fans / MUX: ✅<br>CPU tuning: ✅ Fire Range<br>Keyboard: ✅ `0DB0:1605`<br>Primary test machine
+- **GF63 Thin 11SC**<br>`MS-16R6` / `16R6EMS1.107`, WMI `v2.8`<br>EC / fans / MUX: ✅ modes, fans (one fan reports a speed), curves, Cooler Boost, charge limit, Fn/Win swap, webcam, G key (`Fn + F7`), settings back after sleep; no GPU switching (not supported by the laptop)<br>CPU tuning: ✅ Intel PL1/PL2; temperature limit locked by the BIOS, undervolt blocked<br>Keyboard: ✅ single-colour backlight (`EC 0xD3`, 4 levels)<br>Second test machine
+- **Crosshair A16 HX D8WGKG**<br>`MS-15PL` / `15PLIMS1.106`, WMI `v2.8`<br>EC / fans / MUX: ✅ EC dump verified<br>CPU tuning: ✅ `MobileHxAm5` (TDP held by the limit watch, v1.0.30)<br>Keyboard: ✅ `1462:1603`<br>Community testing ([#2](https://github.com/Shadowjump/M-Helper/issues/2))
+- **Vector A16 HX A8WHG**<br>board not reported<br>CPU tuning: 🧪 max CPU clock limit works; Ryzen tuning not reported<br>Community testing ([#23](https://github.com/Shadowjump/M-Helper/issues/23))
+- **Vector 16 HX AI A2XWHG**<br>`MS-15M3` / `15M3EMS1.113`, WMI `v2.8`<br>EC / fans / MUX: ✅<br>CPU tuning: ✅ Intel PL1/PL2, Temp & undervolt (may need VBS off)<br>Keyboard: ✅ `1462:1603`<br>Community verified ([#1](https://github.com/Shadowjump/M-Helper/issues/1))
+- **Crosshair 17 HX AI D2XWGKG**<br>`MS-17T4` / `17T4EMS1.107`, WMI `v2.8`<br>EC / fans / MUX: ✅<br>CPU tuning: ✅ Intel PL1/PL2<br>Keyboard: ✅ `1462:1603`<br>Community verified ([#3](https://github.com/Shadowjump/M-Helper/issues/3))
+- **Stealth A16 AI+ A3XWIG**<br>`MS-15FL` / `15FLIMS1.107`, WMI `v2`<br>EC / fans / MUX: ✅<br>CPU tuning: ✅ `StrixPoint` (TDP held by the limit watch, v1.0.46)<br>Keyboard: ✅ `1038:1122` (SteelSeries)<br>Community verified ([#4](https://github.com/Shadowjump/M-Helper/issues/4))
+- **Raider 18 HX A14VIG**<br>`MS-1822` / `1822EMS1.312`, WMI `v2`<br>EC / fans / MUX: 🧪 EC, fans and MUX read, not confirmed in use<br>CPU tuning: 🧪 Intel PL1/PL2<br>Keyboard: ✅ `1038:1122` (SteelSeries)<br>Community verified ([#6](https://github.com/Shadowjump/M-Helper/issues/6))
+- **Titan 18 HX Dragon Edition Draco Epic A2WJ**<br>`MS-1824` / `1824EMS1.509`, WMI `v2.8`<br>EC / fans / MUX: 🧪 EC, fans and MUX read, not confirmed in use<br>CPU tuning: 🧪 Intel limits read, not tried<br>Keyboard: ✅ `1038:1122` (SteelSeries, `Static` only) + touchpad light `1038:1169`<br>Community verified: keyboard and touchpad light ([#4](https://github.com/Shadowjump/M-Helper/issues/4))
+- **Titan 18 HX AI A2XWJG**<br>`MS-1824` / `1824EMS1.108`, WMI `v2`<br>EC / fans / MUX: 🧪 EC and MUX read, nothing tried yet<br>CPU tuning: 🧪 not tried<br>Keyboard: 🧪 SteelSeries `1038:1122` (`Static` since v1.0.29, not tried on this model yet)<br>Hardware report only (Reddit)
+- **Stealth 16 AI A2HWFG**<br>`MS-15F5` / `15F5EMS1.103`, WMI `v2`<br>EC / fans / MUX: 🧪 EC and MUX read, nothing tried yet<br>CPU tuning: 🧪 not tried<br>Keyboard: 🧪 SteelSeries `1038:1122` (`Static` since v1.0.29, not tried on this model yet)<br>Hardware report only (Reddit)
+- **Vector 16 HX AI A2XWIG**<br>`MS-15M3` / `15M3EMS1.113`, WMI `v2.8`<br>EC / fans / MUX: ✅<br>CPU tuning: 🧪 Intel controls unlocked (undervolt not landing yet)<br>Keyboard: ✅ `1462:1603`<br>Community tested (Reddit)
+- **Thin 15 B13VF**<br>`MS-16R8` / `16R8IMS2.117`, WMI `v2.8`<br>EC / fans / MUX: ✅ fans, Fn keys, mic key<br>CPU tuning: ✅ Intel PL1/PL2<br>Community verified (Reddit)
+- **Katana GF66 12UG**<br>`MS-1583` / `1583EMS1.111`, WMI `v2.8`<br>EC / fans / MUX: ✅ fan curves (up to 150%); no GPU switching (not supported by the laptop)<br>Keyboard: ✅ single-colour backlight (`EC 0xD3`, 4 levels)<br>Community verified: keyboard light, portable mode, fan curves ([#16](https://github.com/Shadowjump/M-Helper/issues/16), [#17](https://github.com/Shadowjump/M-Helper/issues/17), [#18](https://github.com/Shadowjump/M-Helper/issues/18), [#19](https://github.com/Shadowjump/M-Helper/issues/19))
+- **Katana 15 HX B14WFK**<br>`MS-1587` / `1587EMS1.106`, WMI `v2.8`<br>EC / fans / MUX: ✅ fans, modes, charge limit, MUX (since v1.0.43)<br>CPU tuning: 🧪 Intel limits read, not tried<br>Keyboard: 🧪 `1462:1601` detected, not confirmed<br>Community verified ([#22](https://github.com/Shadowjump/M-Helper/issues/22))
+- **Prestige 16 AI+ C3MTG** (OLED)<br>`MS-2622` / `2622EMS1.112`, WMI `v2`<br>EC / fans / MUX: 🧪 detection, Fn/Win swap, OLED pixel shift<br>Community tested (Reddit)
+- **Raider 16 Max HX B2WI** (OLED)<br>`MS-2651` / `2651EMS1.111`, WMI `v2`<br>EC / fans / MUX: 🧪 Fn/Win swap works; EC, fans and MUX read<br>CPU tuning: 🧪 Intel limits read, not tried<br>Keyboard: ❌ SteelSeries `1038:2062` not supported yet ([#13](https://github.com/Shadowjump/M-Helper/issues/13))<br>Community testing (Reddit)
+- **Raider GE68HX 13VF**<br>`MS-15M2` / `15M2IMS1.114`, WMI `v2.8`<br>EC / fans / MUX: ✅ EC dump & mic LED verified<br>CPU tuning: ✅ Intel PL1/PL2<br>Keyboard: ✅ `1038:113A` (SteelSeries) + front lightbar `1038:114B`<br>Community verified ([#9](https://github.com/Shadowjump/M-Helper/issues/9), [#12](https://github.com/Shadowjump/M-Helper/pull/12))
+- **Alpha 17 C7VG**<br>`MS-17KK` / `17KKIMS1.115`, WMI `v2`<br>EC / fans / MUX: 🧪 EC and fans read; GPU mode shown, MUX switching not unlocked yet<br>CPU tuning: 🧪 Ryzen 9 7945HX detected, not tried<br>Keyboard: 🧪 SteelSeries `1038:113A` (supported since v1.0.37, not tried on this model yet)<br>Community testing ([#8](https://github.com/Shadowjump/M-Helper/issues/8))
+- **GF65 Thin 9SEXR**<br>`MS-16W1`, no WMI `v2`<br>EC / fans / MUX: ❌ not supported yet: this older generation needs its own code<br>CPU tuning: 🧪 not tried<br>Hardware report only (Reddit)
+- **Alpha 15 B5EEK**<br>`MS-158L` / `158LEMS1.103`, WMI `v1` data blocks<br>EC / fans / MUX: ✅ modes, fans, curves, Cooler Boost, charge limit, Fn/Win swap, mic LED<br>Keyboard: ✅ `1462:1562` (one zone)<br>Community verified (Reddit), since v1.0.25 (all EC features since v1.0.36)
+
+</details>
 
 > [!NOTE]
 > Built-in safety gates automatically lock EC writes, Ryzen SMU writes, and USB HID RGB controls if your hardware signatures don't match, so feel free to test M-Helper on other MSI WMI v2 laptops, open an issue, or submit a Pull Request!
