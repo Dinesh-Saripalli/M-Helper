@@ -1744,12 +1744,13 @@ namespace MHelper
         /// <summary>
         /// Clickable picture of the keyboard for per-key colours. Default: a schematic full-size layout that holds every key
         /// code the SteelSeries report carries (KeyboardRgbController.KlcKeyCodes); keys a laptop lacks do nothing.
-        /// Stealth A16 AI+ (MS-15FL): its own layout, drawn from SteelSeries GG (issue #4).
+        /// 16" MSI SteelSeries deck (Stealth A16 AI+ MS-15FL, Raider GE68HX 13V MS-15M2): compact 3-column numpad layout
+        /// drawn from SteelSeries GG (issue #4, confirmed on GE68HX hardware #9).
         /// </summary>
         private sealed class KeyMapControl : Control
         {
-            private static readonly bool StealthA16 = IsStealthA16();
-            public static readonly float Cols = StealthA16 ? 18.25f : 22.5f;
+            private static readonly bool Compact16 = IsCompact16Layout();
+            public static readonly float Cols = Compact16 ? 18.25f : 22.5f;
             public const float Rows = 6f;
 
             private struct Key
@@ -1758,7 +1759,7 @@ namespace MHelper
                 public Key(byte code, float x, float y, float w, float h, string label) { Code = code; X = x; Y = y; W = w; H = h; Label = label; }
             }
 
-            private static readonly Key[] Keys = StealthA16 ? BuildStealthA16Layout() : BuildLayout();
+            private static readonly Key[] Keys = Compact16 ? BuildCompact16Layout() : BuildLayout();
             private readonly KeyboardRgbForm _owner;
             private Dictionary<byte, int> _before;   // map at mouse-down; non-null while painting
             private bool _erase;
@@ -1855,25 +1856,32 @@ namespace MHelper
                 return k.ToArray();
             }
 
-            /// <summary>Stealth A16 AI+ (BIOS E15FL..., board MS-15FL). Read once; any failure means the default picture.</summary>
-            private static bool IsStealthA16()
+            /// <summary>
+            /// Models using MSI's 16" 99-key SteelSeries deck (compact 3-column numpad, Pwr top-right, \| right of AltGr):
+            /// Stealth A16 AI+ (BIOS E15FL / MS-15FL) and Raider GE68HX 13V (BIOS E15M2 / MS-15M2).
+            /// Read once; any failure falls back to the generic schematic.
+            /// </summary>
+            private static bool IsCompact16Layout()
             {
                 try
                 {
                     string bios = MsiUpdates.LocalBiosVersion() ?? "";
                     string model = MsiUpdates.LocalModel() ?? "";
                     return bios.StartsWith("E15FL", StringComparison.OrdinalIgnoreCase)
-                        || model.IndexOf("Stealth A16", StringComparison.OrdinalIgnoreCase) >= 0;
+                        || bios.StartsWith("E15M2", StringComparison.OrdinalIgnoreCase)
+                        || model.IndexOf("Stealth A16", StringComparison.OrdinalIgnoreCase) >= 0
+                        || model.IndexOf("Raider GE68", StringComparison.OrdinalIgnoreCase) >= 0;
                 }
                 catch { return false; }
             }
 
             /// <summary>
-            /// Stealth A16 AI+ A3XWIG as SteelSeries GG draws it: no ScrLk / PgUp / PgDn; Prt, Ins, Del in the F-row;
-            /// the ISO key (0x64) sits right of AltGr and Fn right of the right Ctrl; up arrow at the end of the Shift row;
-            /// a 3-column number pad (* / Pwr, then + - Num on top, 0 and Enter two keys wide, right arrow under it).
+            /// MSI 16" 99-key SteelSeries deck (Stealth A16 AI+, Raider GE68HX 13V) as SteelSeries GG draws it:
+            /// no ScrLk / PgUp / PgDn; Prt, Ins, Del in the F-row; the ISO key (0x64) sits right of AltGr and Fn right
+            /// of the right Ctrl; up arrow at the end of the Shift row; a 3-column number pad (* / Pwr, then + - Num on
+            /// top, 0 and Enter two keys wide, right arrow under it).
             /// </summary>
-            private static Key[] BuildStealthA16Layout()
+            private static Key[] BuildCompact16Layout()
             {
                 var k = new List<Key>();
                 // Row 0: 16 narrower keys across the main block
