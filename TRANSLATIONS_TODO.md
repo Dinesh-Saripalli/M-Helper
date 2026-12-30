@@ -6,6 +6,24 @@ English in every language (missing keys fall back to English). The key is the En
 To finish one: add `"<English>": "<translation>"` to each of the 13 files in `lang/`, then run
 `tools/validate.py` (in `D:\AI Cloud Drive\Claude\Random\m-helper-i18n\tools`) and delete the row here.
 
+## Open (Keyboard RGB: saved per-key layouts)
+
+| Key (English) | Where | Context |
+|---|---|---|
+| `Saved layouts:` | `KeyboardRgbForm.cs`, Per-key colours card | Label before the saved per-key layout dropdown. |
+| `(none saved)` | `KeyboardRgbForm.cs`, Per-key colours dropdown | Placeholder when no per-key layout is saved yet. |
+| `Load` | `KeyboardRgbForm.cs`, button | Applies the chosen saved per-key layout. |
+| `Save...` | `KeyboardRgbForm.cs`, button | Opens the inline name box to save the current per-key layout. |
+| `Delete` | `KeyboardRgbForm.cs`, button | Deletes the chosen saved per-key layout. |
+| `Apply the selected saved key layout.` | `KeyboardRgbForm.cs`, tooltip | Tooltip on Load. |
+| `Save the current keyboard colour and painted keys under a name (up to 8).` | `KeyboardRgbForm.cs`, tooltip | Tooltip on Save... |
+| `Delete the selected saved key layout.` | `KeyboardRgbForm.cs`, tooltip | Tooltip on Delete. |
+| `Enter a name for the key layout.` | `KeyboardRgbForm.cs`, status | Warning when Save is clicked with an empty name. |
+| `Maximum of {0} saved key layouts reached. Delete one first.` | `KeyboardRgbForm.cs`, status | `{0}` = 8. |
+| `Key layout "{0}" saved.` | `KeyboardRgbForm.cs`, status | `{0}` = layout name. |
+| `Key layout "{0}" loaded.` | `KeyboardRgbForm.cs`, status | `{0}` = layout name. |
+| `Key layout "{0}" deleted.` | `KeyboardRgbForm.cs`, status | `{0}` = layout name. |
+
 ## Open (not released yet: desktop overlay, RAM row)
 
 | Key (English) | Where | Context |
