@@ -6,6 +6,13 @@ English in every language (missing keys fall back to English). The key is the En
 To finish one: add `"<English>": "<translation>"` to each of the 13 files in `lang/`, then run
 `tools/validate.py` (in `D:\AI Cloud Drive\Claude\Random\m-helper-i18n\tools`) and delete the row here.
 
+## Open (Stats overlay: CPU & GPU fan RPM)
+
+| Key (English) | Where | Context |
+|---|---|---|
+| `CPU fan` | `Overlay.cs`, item | Checkbox in overlay settings: CPU fan speed in RPM. |
+| `GPU fan` | `Overlay.cs`, item | Checkbox in overlay settings: GPU fan speed in RPM. |
+
 ## Open (not released yet: desktop overlay, RAM row)
 
 | Key (English) | Where | Context |
